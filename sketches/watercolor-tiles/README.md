@@ -104,16 +104,21 @@ such as yellow.
 
 ## Performance
 
-At default settings, a param tweak or a new seed redraws in about 0.45–0.7 s
-depending on the tiling, and a color change in about 0.02 s. Here is what's
-reused between redraws:
+At default settings a param tweak redraws in about 0.04 s, a new seed in
+about 0.06 s, and a color change in under 0.01 s.
 
-- Noise fields are cached per seed. Smooth fields are evaluated on a grid
-  matched to their feature size and upsampled. Granulation is the paper's
-  grain, so it is the same for every seed and built once.
-- Tile geometry is cached before rotation and placement, so it survives a
-  new seed (except voronoi, which is random) and `tiling_angle` changes.
-- Strokes are cached against every param except colors and pen widths.
-
-draw() can run in several viewer threads at once, so every cache entry is
-published with a single assignment.
+- The strokes (hatching, rims, outlines) come from compiled kernels in
+  `wash.py` (numba). `main.py` prepares tiles and fields as flat arrays.
+  The kernels run in parallel chunks of tiles on threads. The first run
+  after a change to `wash.py` compiles them, which takes about 4 s, and
+  then they are cached in `__pycache__`.
+- Tile shapes (wobble, inset, rounded corners) are one vectorized shapely
+  call over all tiles.
+- Noise is evaluated on grids. Each wave splits into a row term and a
+  column term, so the sines are only taken along one row and one column.
+  Smooth fields use coarse grids and are upsampled. Granulation is the
+  paper's grain, so it is the same for every seed and built once.
+- Noise fields, tile geometry (before rotation and placement) and strokes
+  (keyed by every param except colors and pen widths) are cached between
+  redraws. Each cache entry is published with a single assignment, so
+  concurrent draws never see one half-written.

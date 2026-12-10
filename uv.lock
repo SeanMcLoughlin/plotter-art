@@ -1257,7 +1257,7 @@ name = "plotter-watercolor-tiles"
 version = "0.1.0"
 source = { virtual = "sketches/watercolor-tiles" }
 dependencies = [
-    { name = "contourpy" },
+    { name = "numba" },
     { name = "numpy" },
     { name = "pyside6" },
     { name = "shapely" },
@@ -1266,7 +1266,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "contourpy", specifier = ">=1.4.0" },
+    { name = "numba", specifier = ">=0.68.0" },
     { name = "numpy", specifier = ">=2.5.3" },
     { name = "pyside6", specifier = "<6.10" },
     { name = "shapely", specifier = ">=2.1.2" },
@@ -1858,7 +1858,7 @@ all = [
 [[package]]
 name = "vsketch"
 version = "1.2.0"
-source = { git = "https://github.com/SeanMcLoughlin/vsketch?branch=color-param#8aaa41d44f8e766f42428ecd70cfabdab6d58e13" }
+source = { git = "https://github.com/SeanMcLoughlin/vsketch?branch=color-param#6a982b3d30874666ee13fdfff31907c874c5965e" }
 dependencies = [
     { name = "cookiecutter" },
     { name = "matplotlib" },
