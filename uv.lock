@@ -10,6 +10,7 @@ members = [
     "plotter-levi-to-scribble",
     "plotter-lindenmayer-system-botanical-test",
     "plotter-morel-illustration",
+    "plotter-peacock",
     "plotter-ripples",
     "plotter-sphere-lattice",
     "plotter-tiling",
@@ -1195,6 +1196,25 @@ requires-dist = [
     { name = "pyside6", specifier = "<6.10" },
     { name = "scikit-image", specifier = ">=0.25" },
     { name = "scipy", specifier = ">=1.15" },
+    { name = "vsketch", specifier = ">=1.2.0" },
+]
+
+[[package]]
+name = "plotter-peacock"
+version = "0.1.0"
+source = { virtual = "sketches/peacock" }
+dependencies = [
+    { name = "numpy" },
+    { name = "pyside6" },
+    { name = "shapely" },
+    { name = "vsketch" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "numpy", specifier = ">=2.5.3" },
+    { name = "pyside6", specifier = "<6.10" },
+    { name = "shapely", specifier = ">=2.0" },
     { name = "vsketch", specifier = ">=1.2.0" },
 ]
 
