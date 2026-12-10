@@ -448,15 +448,15 @@ TILE_FUNCS = {
 
 class WatercolorTilesSketch(vsketch.SketchClass):
     # --- Page -------------------------------------------------------------
-    page_size = vsketch.Param("9inx12in", choices=PAGE_SIZES, random=False, description=(
+    page_size = vsketch.Param("9inx12in", choices=PAGE_SIZES, random=False, group="Page and scale", description=(
         "Paper size the drawing is laid out on. The tiling, fade and "
         "gradient all scale to fill it (inside the margin)."
     ))
-    landscape = vsketch.Param(False, random=False, description=(
+    landscape = vsketch.Param(False, random=False, group="Page and scale", description=(
         "Off: the page is portrait (taller than wide).\n"
         "On: the page is turned to landscape (wider than tall)."
     ))
-    margin = vsketch.Param(15.0, min_value=0.0, max_value=60.0, step=1.0, random=False, description=(
+    margin = vsketch.Param(15.0, min_value=0.0, max_value=60.0, step=1.0, random=False, group="Page and scale", description=(
         "Blank border around the drawing, mm. The gradient and fade are "
         "measured inside it.\n\n"
         "Small: the tiles run nearly to the paper edge.\n"
@@ -464,7 +464,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "With Edge Mode 'overhang', tiles on the boundary can poke into "
         "the margin."
     ))
-    scale_with_page = vsketch.Param(True, random=False, description=(
+    scale_with_page = vsketch.Param(True, random=False, group="Page and scale", description=(
         "Whether the composition shrinks and grows with the paper. Its "
         "sizes (tiles, gaps, margin, noise features) are tuned for a 9x12 in "
         "page.\n\n"
@@ -474,7 +474,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "Off: sizes are used as given in mm on any page, so a smaller page "
         "shows a cropped piece of the composition at full size."
     ))
-    scale = vsketch.Param(1.0, min_value=0.25, max_value=3.0, step=0.05, random=False, description=(
+    scale = vsketch.Param(1.0, min_value=0.25, max_value=3.0, step=0.05, random=False, group="Page and scale", description=(
         "Zoom on the composition: multiplies the tile size, gaps, margin "
         "and noise features (on top of Scale With Page).\n\n"
         "Small: more, smaller tiles and finer color variation; the same "
@@ -484,7 +484,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
     ))
 
     # --- Tiling -----------------------------------------------------------
-    tiling = vsketch.Param("diamond", choices=TILINGS, description=(
+    tiling = vsketch.Param("diamond", choices=TILINGS, group="Tiling", description=(
         "The tile pattern.\n\n"
         "diamond: rhombuses in offset rows, like harlequin.\n"
         "square: a grid of rectangles (squares at aspect 1).\n"
@@ -510,7 +510,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "page centre, like a sunflower head; hatching runs around the "
         "spirals."
     ))
-    tile_size = vsketch.Param(12.0, min_value=2.0, max_value=60.0, step=0.5, random=vsketch.Range(6, 30, log=True), description=(
+    tile_size = vsketch.Param(12.0, min_value=2.0, max_value=60.0, step=0.5, random=vsketch.Range(6, 30, log=True), group="Tiling", description=(
         "Size of one tile, mm: the width of a diamond, scale or hexagon, "
         "the short side of a rectangle, brick or plank, a triangle's side, "
         "the edge of a penrose or rhombille rhomb, a pinwheel triangle's "
@@ -522,7 +522,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "Large: few big tiles, each showing its own hatching and settling "
         "clearly."
     ))
-    tile_aspect = vsketch.Param(1.6, min_value=1.0, max_value=5.0, step=0.1, random=vsketch.Range(1.0, 3.0), description=(
+    tile_aspect = vsketch.Param(1.6, min_value=1.0, max_value=5.0, step=0.1, random=vsketch.Range(1.0, 3.0), group="Tiling", description=(
         "Long side over short side of each tile. Used by diamond (height "
         "over width), square, brick and herringbone (plank length over "
         "width, at least 1.5), and basketweave (rounded to the number of "
@@ -530,12 +530,12 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "1: squares, squat diamonds, square bricks.\n"
         "Large: long thin planks and tall narrow diamonds."
     ))
-    tiling_angle = vsketch.Param(0.0, min_value=-180.0, max_value=180.0, step=5.0, description=(
+    tiling_angle = vsketch.Param(0.0, min_value=-180.0, max_value=180.0, step=5.0, group="Tiling", description=(
         "Rotates the whole tiling about the page centre, degrees. 0 is the "
         "pattern's natural orientation; 90 turns it a quarter turn "
         "clockwise. With Hatch Align 'tile' the hatching turns with it."
     ))
-    edge_mode = vsketch.Param("inside", choices=["inside", "overhang", "clip"], description=(
+    edge_mode = vsketch.Param("inside", choices=["inside", "overhang", "clip"], group="Tiling", description=(
         "What happens to tiles at the edge of the drawing area.\n\n"
         "inside: only tiles entirely inside the margin are drawn, giving a "
         "stepped outline that never crosses it.\n"
@@ -544,26 +544,26 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "clip: tiles are cut off at the margin, giving a straight "
         "rectangular outline (most visible with Fade Shape 'none')."
     ))
-    gap = vsketch.Param(1.0, min_value=0.0, max_value=6.0, step=0.1, random=vsketch.Range(0.3, 2.5), description=(
+    gap = vsketch.Param(1.0, min_value=0.0, max_value=6.0, step=0.1, random=vsketch.Range(0.3, 2.5), group="Tile shape", description=(
         "White paper left between neighbouring tiles, mm (halved under "
         "Outline 'line and wash', where the ink line separates the tiles).\n\n"
         "0: washes touch, and tiles read through their rims only.\n"
         "Large: tiles float apart as separate islands on a white lattice."
     ))
-    soften = vsketch.Param(0.6, min_value=0.0, max_value=5.0, step=0.1, random=vsketch.Range(0.0, 1.5), description=(
+    soften = vsketch.Param(0.6, min_value=0.0, max_value=5.0, step=0.1, random=vsketch.Range(0.0, 1.5), group="Tile shape", description=(
         "Rounds the corners of each painted tile, mm.\n\n"
         "0: sharp corners.\n"
         "Large: corners round off into soft, pebble-like shapes; tiles "
         "smaller than about twice this vanish."
     ))
-    wobble = vsketch.Param(0.4, min_value=0.0, max_value=4.0, step=0.1, random=vsketch.Range(0.0, 1.2), description=(
+    wobble = vsketch.Param(0.4, min_value=0.0, max_value=4.0, step=0.1, random=vsketch.Range(0.0, 1.2), group="Tile shape", description=(
         "How far the painted tile edges wander from the true tile shape, "
         "mm, like a hand-laid wash.\n\n"
         "0: crisp, geometric edges.\n"
         "Large: lumpy, organic edges, and the white gaps between tiles vary "
         "in width."
     ))
-    wash_offset = vsketch.Param(0.6, min_value=0.0, max_value=4.0, step=0.05, random=vsketch.Range(0.0, 1.5), description=(
+    wash_offset = vsketch.Param(0.6, min_value=0.0, max_value=4.0, step=0.05, random=vsketch.Range(0.0, 1.5), group="Tile shape", description=(
         "Only with Outline 'line and wash'. Each tile's wash is shifted off "
         "its true place by up to this much, mm, in a random direction, so "
         "color spills over the ink line on one side and pulls away on the "
@@ -574,7 +574,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
     ))
 
     # --- Color ------------------------------------------------------------
-    gradient_angle = vsketch.Param(-60.0, min_value=-180.0, max_value=180.0, step=5.0, description=(
+    gradient_angle = vsketch.Param(-60.0, min_value=-180.0, max_value=180.0, step=5.0, group="Gradient and mix", description=(
         "Direction the wash runs from the cool pens to the warm pens, "
         "degrees.\n"
         "0: cool on the left, warm on the right.\n"
@@ -582,21 +582,21 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "-90: warm at the top.\n"
         "-60 (default): warm toward the upper right."
     ))
-    gradient_center = vsketch.Param(0.5, min_value=0.0, max_value=1.0, step=0.01, description=(
+    gradient_center = vsketch.Param(0.5, min_value=0.0, max_value=1.0, step=0.01, group="Gradient and mix", description=(
         "Where the cool-to-warm transition sits along the gradient, from "
         "the cool end (0) to the warm end (1).\n\n"
         "Small: the transition moves toward the cool end, so most of the "
         "page is warm.\n"
         "Large: most of the page is cool."
     ))
-    gradient_width = vsketch.Param(0.5, min_value=0.0, max_value=1.5, step=0.01, random=vsketch.Range(0.1, 1.0), description=(
+    gradient_width = vsketch.Param(0.5, min_value=0.0, max_value=1.5, step=0.01, random=vsketch.Range(0.1, 1.0), group="Gradient and mix", description=(
         "How wide the blend between cool and warm is, as a fraction of the "
         "drawing.\n\n"
         "0: a hard boundary; tiles are either cool or warm.\n"
         "Large: a long, gradual blend where cool and warm pens mix across "
         "much of the page; above 1 neither end is ever pure."
     ))
-    cool_mix = vsketch.Param(0.45, min_value=0.0, max_value=1.0, step=0.01, description=(
+    cool_mix = vsketch.Param(0.45, min_value=0.0, max_value=1.0, step=0.01, group="Gradient and mix", description=(
         "In the cool area, the share of cool color 1 versus cool color 2 "
         "(green versus blue by default).\n\n"
         "0: all cool color 2.\n"
@@ -604,7 +604,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "1: all cool color 1.\n\n"
         "Mix Variation makes this wander around the page."
     ))
-    warm_mix = vsketch.Param(0.5, min_value=0.0, max_value=1.0, step=0.01, description=(
+    warm_mix = vsketch.Param(0.5, min_value=0.0, max_value=1.0, step=0.01, group="Gradient and mix", description=(
         "In the warm area, the share of warm color 1 versus warm color 2 "
         "(yellow versus red by default).\n\n"
         "0: all warm color 2.\n"
@@ -612,46 +612,46 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "1: all warm color 1.\n\n"
         "Mix Variation makes this wander around the page."
     ))
-    mix_variation = vsketch.Param(0.5, min_value=0.0, max_value=1.0, step=0.01, description=(
+    mix_variation = vsketch.Param(0.5, min_value=0.0, max_value=1.0, step=0.01, group="Gradient and mix", description=(
         "How much the cool and warm mixes wander over the page in patches.\n\n"
         "0: the same mix everywhere, an even tint.\n"
         "1: patches swing all the way to one pen or the other, like "
         "pigments that separated in the wash."
     ))
-    mix_scale = vsketch.Param(70.0, min_value=5.0, max_value=300.0, step=5.0, random=vsketch.Range(20, 200, log=True), description=(
+    mix_scale = vsketch.Param(70.0, min_value=5.0, max_value=300.0, step=5.0, random=vsketch.Range(20, 200, log=True), group="Gradient and mix", description=(
         "Size of those mix patches, mm.\n\n"
         "Small: the mix flickers from tile to tile.\n"
         "Large: broad, slow swaths of one pen across many tiles."
     ))
 
     # --- Bleed ------------------------------------------------------------
-    bleed = vsketch.Param(0.6, min_value=0.0, max_value=1.0, step=0.05, description=(
+    bleed = vsketch.Param(0.6, min_value=0.0, max_value=1.0, step=0.05, group="Bleed", description=(
         "Whether color stays inside each tile or flows across it.\n\n"
         "0: wet-on-dry; each tile is one flat color taken from its centre, "
         "so the gradient steps tile by tile.\n"
         "1: wet-in-wet; color changes smoothly within each tile and runs "
         "continuously across the gaps."
     ))
-    bleed_warp = vsketch.Param(20.0, min_value=0.0, max_value=100.0, step=1.0, random=vsketch.Range(0, 50), description=(
+    bleed_warp = vsketch.Param(20.0, min_value=0.0, max_value=100.0, step=1.0, random=vsketch.Range(0, 50), group="Bleed", description=(
         "How far the cool/warm boundary meanders, mm, like colors bleeding "
         "into each other.\n\n"
         "0: straight, even bands.\n"
         "Large: tongues of warm run into the cool side and back, with "
         "irregular blooms along the boundary."
     ))
-    bleed_scale = vsketch.Param(60.0, min_value=5.0, max_value=300.0, step=5.0, random=vsketch.Range(20, 200, log=True), description=(
+    bleed_scale = vsketch.Param(60.0, min_value=5.0, max_value=300.0, step=5.0, random=vsketch.Range(20, 200, log=True), group="Bleed", description=(
         "Size of those meanders, mm.\n\n"
         "Small: a tight, crinkly boundary.\n"
         "Large: broad, slow swings."
     ))
-    tile_jitter = vsketch.Param(0.05, min_value=0.0, max_value=0.5, step=0.01, random=vsketch.Range(0.0, 0.15), description=(
+    tile_jitter = vsketch.Param(0.05, min_value=0.0, max_value=0.5, step=0.01, random=vsketch.Range(0.0, 0.15), group="Bleed", description=(
         "Random shift of each tile's color along the gradient, as a "
         "fraction of the page.\n\n"
         "0: tiles follow the gradient smoothly.\n"
         "Large: a speckled mosaic, with warm tiles scattered into the cool "
         "side and vice versa."
     ))
-    value_jitter = vsketch.Param(0.25, min_value=0.0, max_value=1.0, step=0.05, random=vsketch.Range(0.0, 0.6), description=(
+    value_jitter = vsketch.Param(0.25, min_value=0.0, max_value=1.0, step=0.05, random=vsketch.Range(0.0, 0.6), group="Bleed", description=(
         "Random lightening of each tile's whole wash.\n\n"
         "0: every tile is equally strong.\n"
         "Large: tiles vary from full to nearly blank, like a hand-painted "
@@ -659,7 +659,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
     ))
 
     # --- Fade -------------------------------------------------------------
-    fade_shape = vsketch.Param("radial", choices=["radial", "linear", "vignette", "none"], random=["radial", "linear", "vignette"], description=(
+    fade_shape = vsketch.Param("radial", choices=["radial", "linear", "vignette", "none"], random=["radial", "linear", "vignette"], group="Fade", description=(
         "How the wash fades out into the paper.\n\n"
         "radial: strongest around a centre point (Fade Cx/Cy), fading out "
         "in every direction.\n"
@@ -670,23 +670,23 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "none: no fade; full ink everywhere, and the tiling ends at the "
         "margin."
     ))
-    fade_angle = vsketch.Param(90.0, min_value=-180.0, max_value=180.0, step=5.0, description=(
+    fade_angle = vsketch.Param(90.0, min_value=-180.0, max_value=180.0, step=5.0, group="Fade", description=(
         "Only with Fade Shape 'linear'. The direction the wash fades "
         "toward, degrees.\n"
         "90: full ink at the top, fading to paper at the bottom.\n"
         "0: fading toward the right.\n"
         "-90: fading toward the top."
     ))
-    fade_cx = vsketch.Param(0.45, min_value=0.0, max_value=1.0, step=0.01, description=(
+    fade_cx = vsketch.Param(0.45, min_value=0.0, max_value=1.0, step=0.01, group="Fade", description=(
         "Only with Fade Shape 'radial'. Horizontal position of the "
         "strongest point, from the left edge (0) to the right edge (1) of "
         "the drawing."
     ))
-    fade_cy = vsketch.Param(0.4, min_value=0.0, max_value=1.0, step=0.01, description=(
+    fade_cy = vsketch.Param(0.4, min_value=0.0, max_value=1.0, step=0.01, group="Fade", description=(
         "Only with Fade Shape 'radial'. Vertical position of the strongest "
         "point, from the top (0) to the bottom (1) of the drawing."
     ))
-    fade_inner = vsketch.Param(0.35, min_value=0.0, max_value=1.5, step=0.01, random=vsketch.Range(0.1, 0.6), description=(
+    fade_inner = vsketch.Param(0.35, min_value=0.0, max_value=1.5, step=0.01, random=vsketch.Range(0.1, 0.6), group="Fade", description=(
         "Where the fade starts: inside this distance the wash is at full "
         "strength. Measured from the centre (radial, vignette) or the "
         "strong side (linear); 1 is the far corner or edge.\n\n"
@@ -694,7 +694,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "Large: most of the drawing is solid, and the fade is pushed to the "
         "outside."
     ))
-    fade_outer = vsketch.Param(0.95, min_value=0.0, max_value=1.5, step=0.01, random=vsketch.Range(0.6, 1.2), description=(
+    fade_outer = vsketch.Param(0.95, min_value=0.0, max_value=1.5, step=0.01, random=vsketch.Range(0.6, 1.2), group="Fade", description=(
         "Where the fade ends: beyond this distance there is only paper. "
         "Same scale as Fade Inner.\n\n"
         "Small: the wash stops early, leaving a wide white surround.\n"
@@ -702,25 +702,25 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "Close to Fade Inner: a short, abrupt fade.\n"
         "Far from it: a long, gentle one."
     ))
-    fade_ragged = vsketch.Param(0.15, min_value=0.0, max_value=0.6, step=0.01, random=vsketch.Range(0.0, 0.35), description=(
+    fade_ragged = vsketch.Param(0.15, min_value=0.0, max_value=0.6, step=0.01, random=vsketch.Range(0.0, 0.35), group="Fade", description=(
         "How irregular the fade's edge is.\n\n"
         "0: a smooth geometric edge (a clean circle, line or rectangle).\n"
         "Large: a blotchy edge with inlets of paper and stray islands of "
         "wash, like a wash running out on rough paper."
     ))
-    ragged_scale = vsketch.Param(45.0, min_value=5.0, max_value=300.0, step=5.0, random=vsketch.Range(15, 150, log=True), description=(
+    ragged_scale = vsketch.Param(45.0, min_value=5.0, max_value=300.0, step=5.0, random=vsketch.Range(15, 150, log=True), group="Fade", description=(
         "Size of the blotches on the fade's edge, mm.\n\n"
         "Small: a finely frayed edge.\n"
         "Large: big lobes and bays."
     ))
-    dissolve = vsketch.Param(0.7, min_value=0.0, max_value=1.0, step=0.05, description=(
+    dissolve = vsketch.Param(0.7, min_value=0.0, max_value=1.0, step=0.05, group="Fade", description=(
         "Chance that tiles in the fade drop out entirely rather than just "
         "getting paler.\n\n"
         "0: every tile is drawn, just thinner toward the edge.\n"
         "1: tiles thin out quickly, leaving scattered stragglers around the "
         "edge."
     ))
-    fade_shrink = vsketch.Param(0.35, min_value=0.0, max_value=1.0, step=0.05, description=(
+    fade_shrink = vsketch.Param(0.35, min_value=0.0, max_value=1.0, step=0.05, group="Fade", description=(
         "How much tiles shrink toward their centre as the fade thins.\n\n"
         "0: tiles stay full size right out to the edge.\n"
         "1: tiles at the fade shrink to small islands, so the tiling itself "
@@ -728,7 +728,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
     ))
 
     # --- Hatching ---------------------------------------------------------
-    hatch_style = vsketch.Param("flow", choices=["dither", "flow"], description=(
+    hatch_style = vsketch.Param("flow", choices=["dither", "flow"], group="Hatching", description=(
         "How tone is built from lines.\n\n"
         "dither: straight parallel lines; lighter areas drop whole lines "
         "(half strength keeps every other line), and lines end abruptly "
@@ -736,7 +736,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "flow: lines spread apart where the ink thins and bunch where it "
         "pools, so they bend and fan out. Softer and more like a wash."
     ))
-    layering = vsketch.Param("interleave", choices=["cross", "interleave"], description=(
+    layering = vsketch.Param("interleave", choices=["cross", "interleave"], group="Hatching", description=(
         "How the pens share a tile.\n\n"
         "cross: each pen hatches at its own angle, so mixed areas are "
         "cross-hatched in several colors. Busier, more like colored pencil; "
@@ -745,13 +745,13 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "as the mix changes, so colors blend side by side. Calmer and more "
         "like a wash."
     ))
-    hatch_align = vsketch.Param("page", choices=["page", "tile"], description=(
+    hatch_align = vsketch.Param("page", choices=["page", "tile"], group="Hatching", description=(
         "What the hatch angle is measured against.\n\n"
         "page: the same direction everywhere (plus Angle Jitter).\n"
         "tile: along each tile's long axis, so herringbone planks and "
         "basketweave blocks are hatched along their length."
     ))
-    hatch_angle = vsketch.Param(45.0, min_value=-90.0, max_value=90.0, step=5.0, description=(
+    hatch_angle = vsketch.Param(45.0, min_value=-90.0, max_value=90.0, step=5.0, group="Hatching", description=(
         "Direction of the hatch lines, degrees.\n"
         "0: horizontal.\n"
         "45: running from top left to bottom right.\n"
@@ -759,7 +759,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "90: vertical.\n\n"
         "With Hatch Align 'tile' it is added to each tile's axis."
     ))
-    angle_jitter = vsketch.Param(8.0, min_value=0.0, max_value=90.0, step=1.0, random=vsketch.Range(0, 25), description=(
+    angle_jitter = vsketch.Param(8.0, min_value=0.0, max_value=90.0, step=1.0, random=vsketch.Range(0, 25), group="Hatching", description=(
         "Random turn of each tile's hatching, up to this many degrees "
         "either way.\n\n"
         "0: every tile hatched in the same direction, so lines line up "
@@ -767,33 +767,33 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "Large: each tile's hatching points its own way, which makes the "
         "tiles read as separate brush washes."
     ))
-    spacing = vsketch.Param(0.6, min_value=0.2, max_value=5.0, step=0.05, random=False, description=(
+    spacing = vsketch.Param(0.6, min_value=0.2, max_value=5.0, step=0.05, random=False, group="Hatching", description=(
         "Distance between hatch lines where the ink is strongest, mm; "
         "lighter areas space them further apart.\n\n"
         "Small: dense, dark, near-solid color, and much longer plots. Below "
         "about twice your pen width, lines merge into solid ink.\n"
         "Large: open hatching with visible lines and lots of paper showing."
     ))
-    ink = vsketch.Param(1.0, min_value=0.05, max_value=1.0, step=0.05, random=False, description=(
+    ink = vsketch.Param(1.0, min_value=0.05, max_value=1.0, step=0.05, random=False, group="Hatching", description=(
         "Overall strength of the whole wash.\n\n"
         "1: the strongest areas use every hatch line.\n"
         "Small: everything is paler, with fewer lines, as if the paint were "
         "more diluted."
     ))
-    granulation = vsketch.Param(0.2, min_value=0.0, max_value=1.0, step=0.05, random=vsketch.Range(0.0, 0.6), description=(
+    granulation = vsketch.Param(0.2, min_value=0.0, max_value=1.0, step=0.05, random=vsketch.Range(0.0, 0.6), group="Texture and settling", description=(
         "Breaks lines in pale areas into dashes and specks, like pigment "
         "settling into rough paper or a dry brush. Strong areas stay solid.\n\n"
         "0: smooth, unbroken lines.\n"
         "Large: pale areas turn speckled and broken."
     ))
-    cross_spread = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, random=vsketch.Range(0.5, 1.5), description=(
+    cross_spread = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, random=vsketch.Range(0.5, 1.5), group="Hatching", description=(
         "Only with Layering 'cross'. Scales the angles between the pens' "
         "hatching.\n\n"
         "0: all pens hatch in the same direction, overlapping.\n"
         "1: pens sit 30 to 90 degrees apart, giving a full cross-hatch.\n"
         "2: the angles double (and wrap around)."
     ))
-    settle = vsketch.Param(0.6, min_value=0.0, max_value=1.0, step=0.05, description=(
+    settle = vsketch.Param(0.6, min_value=0.0, max_value=1.0, step=0.05, group="Texture and settling", description=(
         "Pigment settling to the downhill side of each tile as it dries "
         "(downhill is set by Gravity Angle).\n\n"
         "0: an even wash across each tile.\n"
@@ -802,13 +802,13 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "With Hatch Style 'flow', lines visibly fan open toward the light "
         "side."
     ))
-    gravity_angle = vsketch.Param(90.0, min_value=-180.0, max_value=180.0, step=5.0, description=(
+    gravity_angle = vsketch.Param(90.0, min_value=-180.0, max_value=180.0, step=5.0, group="Texture and settling", description=(
         "Which way is downhill for Settle and Pool Side, degrees.\n"
         "90: down the page (tiles darker at the bottom).\n"
         "0: toward the right.\n"
         "-90: up the page."
     ))
-    fray = vsketch.Param(0.3, min_value=0.0, max_value=1.0, step=0.05, description=(
+    fray = vsketch.Param(0.3, min_value=0.0, max_value=1.0, step=0.05, group="Texture and settling", description=(
         "How raggedly colors break where pens meet. Applies to Layering "
         "'interleave' and to the edge rims.\n\n"
         "0: each line keeps one pen for long stretches and changes cleanly.\n"
@@ -817,7 +817,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
     ))
 
     # --- Edges ------------------------------------------------------------
-    edge_rings = vsketch.Param(1, min_value=0, max_value=6, random=vsketch.Range(0, 3), description=(
+    edge_rings = vsketch.Param(1, min_value=0, max_value=6, random=vsketch.Range(0, 3), group="Rims and outline", description=(
         "Lines traced around the inside of each tile's rim, in the wash "
         "pens, like pigment that dried darker at the edge of a wash. Inner "
         "rings only appear where the wash is stronger.\n\n"
@@ -825,12 +825,12 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "1: a single rim line.\n"
         "More: heavier, darker banded rims."
     ))
-    edge_spacing = vsketch.Param(0.5, min_value=0.2, max_value=3.0, step=0.05, random=vsketch.Range(0.3, 1.2), description=(
+    edge_spacing = vsketch.Param(0.5, min_value=0.2, max_value=3.0, step=0.05, random=vsketch.Range(0.3, 1.2), group="Rims and outline", description=(
         "Distance between the rim lines, mm (with two or more Edge Rings).\n\n"
         "Small: rings pack into one thick dark rim.\n"
         "Large: separate concentric outlines."
     ))
-    edge_strength = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, random=vsketch.Range(0.3, 1.5), description=(
+    edge_strength = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, random=vsketch.Range(0.3, 1.5), group="Rims and outline", description=(
         "How readily the rims appear.\n\n"
         "0: no rims.\n"
         "Small: rims only around the strongest tiles, and only the outer "
@@ -838,13 +838,13 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "Large: rims everywhere, even in pale tiles near the fade, with all "
         "rings drawn."
     ))
-    pool_side = vsketch.Param(0.6, min_value=0.0, max_value=1.0, step=0.05, description=(
+    pool_side = vsketch.Param(0.6, min_value=0.0, max_value=1.0, step=0.05, group="Rims and outline", description=(
         "Whether rims run all the way round or gather on the downhill side "
         "(downhill is set by Gravity Angle).\n\n"
         "0: even rims all round each tile.\n"
         "1: rims only along the downhill edge, tapering away uphill."
     ))
-    outline = vsketch.Param("none", choices=["none", "line and wash", "traced"], random=False, description=(
+    outline = vsketch.Param("none", choices=["none", "line and wash", "traced"], random=False, group="Rims and outline", description=(
         "Ink outlines in a fifth pen (layer 5).\n\n"
         "none: no outlines; tiles are defined by color and rims only.\n"
         "line and wash: an ink drawing of the true tile edges, each shared "
@@ -854,7 +854,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "traced: each painted tile shape is outlined exactly; neighbours "
         "get double lines, like leaded stained glass."
     ))
-    outline_fade = vsketch.Param(0.6, min_value=0.0, max_value=1.0, step=0.05, random=vsketch.Range(0.3, 0.9), description=(
+    outline_fade = vsketch.Param(0.6, min_value=0.0, max_value=1.0, step=0.05, random=vsketch.Range(0.3, 0.9), group="Rims and outline", description=(
         "Only with an Outline. How strong the wash must be for the ink line "
         "to appear; around this level the line breaks into dashes.\n\n"
         "Small: ink is drawn almost wherever there is color, out into the "
@@ -864,74 +864,74 @@ class WatercolorTilesSketch(vsketch.SketchClass):
     ))
 
     # --- Pens -------------------------------------------------------------
-    warm_pen_1 = vsketch.Param(_pen("88/44", 0), choices=PEN_NAMES, random=WARM_PENS or False, description=(
+    warm_pen_1 = vsketch.Param(_pen("88/44", 0), choices=PEN_NAMES, random=WARM_PENS or False, group="Pens", description=(
         "Pen for layer 1, the first warm pen (the warm end of the wash, "
         "with Warm Pen 2). Lists every pen in available_pens.toml; the "
         "preview shows its color and the layer is named after it, so the "
         "plot file says which pen to load. Randomize only picks warm pens "
         "here."
     ))
-    warm_pen_2 = vsketch.Param(_pen("88/40", 1), choices=PEN_NAMES, random=WARM_PENS or False, description=(
+    warm_pen_2 = vsketch.Param(_pen("88/40", 1), choices=PEN_NAMES, random=WARM_PENS or False, group="Pens", description=(
         "Pen for layer 2, the second warm pen. Warm Mix sets how the warm "
         "end divides between Warm Pen 1 and this one. Randomize only picks "
         "warm pens here."
     ))
-    cool_pen_1 = vsketch.Param(_pen("88/36", 2), choices=PEN_NAMES, random=COOL_PENS or False, description=(
+    cool_pen_1 = vsketch.Param(_pen("88/36", 2), choices=PEN_NAMES, random=COOL_PENS or False, group="Pens", description=(
         "Pen for layer 3, the first cool pen (the cool end of the wash, "
         "with Cool Pen 2). Randomize only picks cool pens here."
     ))
-    cool_pen_2 = vsketch.Param(_pen("88/41", 3), choices=PEN_NAMES, random=COOL_PENS or False, description=(
+    cool_pen_2 = vsketch.Param(_pen("88/41", 3), choices=PEN_NAMES, random=COOL_PENS or False, group="Pens", description=(
         "Pen for layer 4, the second cool pen. Cool Mix sets how the cool "
         "end divides between Cool Pen 1 and this one. Randomize only picks "
         "cool pens here."
     ))
-    outline_pen = vsketch.Param(_pen("88/46", 4), choices=PEN_NAMES, random=False, description=(
+    outline_pen = vsketch.Param(_pen("88/46", 4), choices=PEN_NAMES, random=False, group="Pens", description=(
         "Pen for layer 5, the outlines (only drawn with an Outline mode). A "
         "dark pen gives a bold ink drawing; a mid tone sits more quietly "
         "with the wash."
     ))
-    warm_gain_1 = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, random=False, description=(
+    warm_gain_1 = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, random=False, group="Pens", description=(
         "Line density multiplier for warm pen 1 (layer 1), e.g. to boost a "
         "pale ink.\n\n"
         "0: this pen draws nothing and leaves gaps where it would be.\n"
         "1: normal.\n"
         "2: twice as many lines (up to full density)."
     ))
-    warm_gain_2 = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, random=False, description=(
+    warm_gain_2 = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, random=False, group="Pens", description=(
         "Line density multiplier for warm pen 2 (layer 2).\n\n"
         "0: this pen draws nothing and leaves gaps where it would be.\n"
         "1: normal.\n"
         "2: twice as many lines (up to full density)."
     ))
-    cool_gain_1 = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, random=False, description=(
+    cool_gain_1 = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, random=False, group="Pens", description=(
         "Line density multiplier for cool pen 1 (layer 3).\n\n"
         "0: this pen draws nothing and leaves gaps where it would be.\n"
         "1: normal.\n"
         "2: twice as many lines (up to full density)."
     ))
-    cool_gain_2 = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, random=False, description=(
+    cool_gain_2 = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, random=False, group="Pens", description=(
         "Line density multiplier for cool pen 2 (layer 4).\n\n"
         "0: this pen draws nothing and leaves gaps where it would be.\n"
         "1: normal.\n"
         "2: twice as many lines (up to full density)."
     ))
-    pen_width = vsketch.Param(0.35, min_value=0.1, max_value=2.0, step=0.05, random=False, description=(
+    pen_width = vsketch.Param(0.35, min_value=0.1, max_value=2.0, step=0.05, random=False, group="Pens", description=(
         "Tip width of the four wash pens, mm. Only changes how thick lines "
         "look in the preview (and the pen width saved in the SVG), not "
         "where lines go. Set it to your real pens to judge how dense the "
         "plot will look."
     ))
-    outline_width = vsketch.Param(0.2, min_value=0.05, max_value=2.0, step=0.05, random=False, description=(
+    outline_width = vsketch.Param(0.2, min_value=0.05, max_value=2.0, step=0.05, random=False, group="Pens", description=(
         "Tip width of the outline pen, mm. Only changes the preview (and "
         "the SVG's pen width), not the lines themselves."
     ))
-    line_wobble = vsketch.Param(0.3, min_value=0.0, max_value=3.0, step=0.05, random=vsketch.Range(0.0, 1.0), description=(
+    line_wobble = vsketch.Param(0.3, min_value=0.0, max_value=3.0, step=0.05, random=vsketch.Range(0.0, 1.0), group="Rims and outline", description=(
         "Only with Outline 'line and wash'. How much each ink stroke bows "
         "away from a straight line, mm.\n\n"
         "0: ruled, perfectly straight edges.\n"
         "Large: loose, curving strokes, like a quick freehand sketch."
     ))
-    line_overshoot = vsketch.Param(0.8, min_value=0.0, max_value=4.0, step=0.1, random=vsketch.Range(0.0, 2.0), description=(
+    line_overshoot = vsketch.Param(0.8, min_value=0.0, max_value=4.0, step=0.1, random=vsketch.Range(0.0, 2.0), group="Rims and outline", description=(
         "Only with Outline 'line and wash'. How far ink strokes run past "
         "the tile corners (some stop short instead), mm.\n\n"
         "0: strokes meet exactly at the corners.\n"

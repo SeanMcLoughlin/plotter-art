@@ -1882,7 +1882,7 @@ all = [
 [[package]]
 name = "vsketch"
 version = "1.2.0"
-source = { git = "https://github.com/SeanMcLoughlin/vsketch?branch=color-param#4b66e895292ce103f3bdaf6b699b4351748c2ae4" }
+source = { git = "https://github.com/SeanMcLoughlin/vsketch?branch=color-param#8808bdc7e569e37a6009dceec40d885aa4084055" }
 dependencies = [
     { name = "cookiecutter" },
     { name = "matplotlib" },

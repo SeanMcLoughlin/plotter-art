@@ -58,9 +58,19 @@ The workspace uses [a fork of vsketch](https://github.com/SeanMcLoughlin/vsketch
   `vsketch.Range(lo, hi, log=True)`, a list of options, or
   `vsketch.Custom(fn)`. `vsk save --temperature T` does the same from the
   command line.
+- **Groups:** `vsketch.Param(..., group="Tiling")` puts a parameter in a
+  collapsible section of the panel. Sections appear in the order their first
+  parameter is declared, stay collapsed across reloads, and show how many of
+  their parameters are locked. An **Unlock all** button at the top unlocks
+  every locked parameter.
+- **Likes you can reload:** LIKE! also writes the parameters to a `.json`
+  next to the SVG. The Configs box has a **Load file...** button that loads a
+  config, or any vsketch SVG (the parameters are embedded in it), restoring
+  the parameters it was made with. Parameters the sketch no longer has are
+  ignored.
 - **One redraw at a time:** changes made while a redraw runs are merged into
   one follow-up redraw, so fast changes don't pile up or leave a stale
   drawing showing.
 
-Sketches that pass `description=` or `random=` need the fork; stock
-vsketch rejects those arguments.
+Sketches that pass `description=`, `random=` or `group=` need the fork;
+stock vsketch rejects those arguments.

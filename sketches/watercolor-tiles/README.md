@@ -16,6 +16,14 @@ Compare hatching approaches side by side:
 uv run vsk save main.py -p hatch_style dither,flow -p layering cross,interleave
 ```
 
+## Parameter groups
+
+The panel's parameters are in collapsible sections: Page and scale, Tiling,
+Tile shape, Gradient and mix, Bleed, Fade, Hatching, Texture and settling,
+Rims and outline, and Pens. Collapse what you're not tuning; a section's
+header shows how many of its parameters are locked, and **Unlock all** at the
+top of the panel unlocks them all.
+
 ## Seeds and temperature
 
 Randomizing is done by the repo's vsketch fork (see the top-level README):
