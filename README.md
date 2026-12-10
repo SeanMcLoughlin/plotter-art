@@ -17,6 +17,23 @@ uv init --app sketches/<name>
 cd sketches/<name> && uv add vsketch numpy "pyside6<6.10"
 ```
 
+## Pens
+
+`available_pens.toml` lists every pen available for plotting (brand,
+model, tip size, color code and name, and how the ink looks on paper).
+Sketches read it through `pens.py`:
+
+```python
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # repo root
+import pens
+
+for pen in pens.load():
+    pens.name(pen), pen.get("hex"), pens.side(pen)  # "88/41 Blue", "#...", "cool"
+```
+
+`sketches/pen-swatches` plots a test sheet of every pen and reads the real
+colors back from a scan into the toml.
+
 ## vsketch fork
 
 The workspace uses [a fork of vsketch](https://github.com/SeanMcLoughlin/vsketch/tree/color-param)

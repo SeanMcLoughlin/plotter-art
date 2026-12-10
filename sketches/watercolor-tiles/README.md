@@ -48,17 +48,28 @@ settings (hatch spacing, rims, ink strokes) keep their size, since the
 pens don't change. `edge_mode = inside` (the default) only draws tiles
 that fit entirely inside the margin.
 
-## Layers
+## Pens and layers
 
-| Layer | Pen               |
-|-------|-------------------|
-| 1     | warm color 1 (default yellow) |
-| 2     | warm color 2 (default red)    |
-| 3     | cool color 1 (default green)  |
-| 4     | cool color 2 (default blue)   |
-| 5     | outline (optional)|
+The four wash pens and the outline pen are dropdowns of the pens in
+`available_pens.toml` (repo root). The preview shows each pen's color, and
+each layer is named after its pen, so the SVG says which pen to load:
 
-Plot them light to dark without moving the paper. To split into one SVG per pen:
+| Layer | Pen | Default |
+|-------|-----|---------|
+| 1 | warm pen 1 | 88/44 Yellow |
+| 2 | warm pen 2 | 88/40 Red |
+| 3 | cool pen 1 | 88/36 Emerald green |
+| 4 | cool pen 2 | 88/41 Blue |
+| 5 | outline pen (optional) | 88/46 Black |
+
+Randomize picks warm pens for the warm slots and cool pens for the cool
+ones (by hue; greys, black and very muted pens are never picked, though you
+can still choose them). Measure your pens' real colors with
+`sketches/pen-swatches` so the preview matches the plot. Changing
+`available_pens.toml` takes effect when `main.py` reloads (save or `touch`
+it).
+
+Plot light pens first. To split the SVG into one file per pen:
 
 ```sh
 uv run vpype read output/main.svg forlayer write "output/main_layer%_lid%.svg" end
@@ -95,7 +106,7 @@ herringbone, basketweave, rhombille, pinwheel and sunflower.
 | Granulation            | Fine noise breaks up lines where the ink is thin. | `granulation` |
 | Fade to paper          | An ink mask (radial, linear or vignette) with a ragged noise edge. It thins the hatching, shrinks tiles into islands and drops them at random. | `fade_*`, `ragged_scale`, `dissolve`, `fade_shrink` |
 | White resist / hand edges | Paper gaps between tiles, rounded corners and wobbly edges. | `gap`, `soften`, `wobble` |
-| Line and wash          | One crisp ink line along the true tile edges, each shared edge drawn once. The loose washes float inside without quite meeting it. The ink holds the core of the wash and breaks into dashes before the color fades. | `outline`, `outline_fade`, `outline_width`, `outline_color`, `line_wobble`, `line_overshoot`, `wash_offset` |
+| Line and wash          | One crisp ink line along the true tile edges, each shared edge drawn once. The loose washes float inside without quite meeting it. The ink holds the core of the wash and breaks into dashes before the color fades. | `outline`, `outline_fade`, `outline_width`, `outline_pen`, `line_wobble`, `line_overshoot`, `wash_offset` |
 
 Hatch styles:
 
@@ -120,14 +131,9 @@ Outline modes (`outline`, layer 5):
 - **traced**: each painted tile shape outlined. Neighbors get double lines,
   and with a small `gap` they merge into a heavy, stained-glass lattice.
 
-The `*_color` params set the preview color of each pen layer. They don't
-change the plot, since that comes down to which pen you load. In the
-viewer each one has a color picker (from this repo's vsketch fork, see the
-top-level README) that updates live. Changing a color redraws in a few
-milliseconds because the strokes are reused. The defaults are blue and
-green for the cool pair and red and yellow for the warm pair, but any four
-inks work. `cool_mix` and `warm_mix` set the share of color 1 within each
-pair.
+`cool_mix` and `warm_mix` set the share of pen 1 within each pair.
+Changing a pen redraws in a few milliseconds, because the strokes are
+reused.
 
 `spacing` is the line pitch at full density. Keep it at least about 2× the
 pen width, or fine liners bleed into solid color. `*_gain_*` boosts a weak ink

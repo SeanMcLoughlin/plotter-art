@@ -1,0 +1,14 @@
+[project]
+name = "plotter-pen-swatches"
+version = "0.1.0"
+description = "Swatch sheet for every pen in available_pens.toml, and a scan reader that measures their colors"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.5.3",
+    "pillow>=10",
+    "pyside6<6.10",
+    "scipy>=1.15",
+    "shapely>=2.1.2",
+    "vsketch>=1.2.0",
+]

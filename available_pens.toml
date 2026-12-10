@@ -1,0 +1,218 @@
+# Pens available for plotting.
+#
+# Models describe a pen line once; each [[pens]] entry names its model and
+# color. Only `model` and `color` are required on a pen.
+#
+# Pen fields:
+#   model   key of a [models.*] table
+#   color   color name (Stabilo's where known; "check" marks a best guess)
+#   code    maker's article number, as printed on the barrel
+#   hex     how the ink looks on paper, relative to the paper's white.
+#           "# from cap photo" values were sampled from a photo of the caps
+#           and are rough (ink on paper is usually brighter). Plot
+#           sketches/pen-swatches and run its read_swatches.py --write to
+#           replace them with measured values ("# measured").
+#   count   how many you have (default 1)
+#   status  good, fading or dry (default good)
+#   notes   anything else
+#
+# Model fields:
+#   brand, name, kind (fineliner, fibre-tip, gel, ...), tip_mm (nominal),
+#   line_mm (measured on paper, optional), ink (water-based, pigment, ...)
+
+[models.point88]
+brand = "Stabilo"
+name = "point 88"
+kind = "fineliner"
+tip_mm = 0.4                # "fine 0,4" on the barrel
+ink = "water-based"
+
+# --- blues ---------------------------------------------------------------
+
+[[pens]]
+model = "point88"
+code = "88/41"
+color = "Blue"
+hex = "#a8acc8"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/32"
+color = "Ultramarine"
+hex = "#84a8e1"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/57"
+color = "Azure"
+hex = "#b6d7f0"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/51"
+color = "Turquoise blue"
+hex = "#9fbcce"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/22"
+color = "Night blue (check)"
+hex = "#9b939d"  # from cap photo
+
+# --- greens --------------------------------------------------------------
+
+[[pens]]
+model = "point88"
+code = "88/13"
+color = "Ice green"
+hex = "#c6f3f3"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/36"
+color = "Emerald green"
+hex = "#a4c3ac"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/43"
+color = "Leaf green"
+hex = "#c8ebbf"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/33"
+color = "Light green"
+hex = "#d2e6a8"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/53"
+color = "Dark slate green (check)"
+hex = "#9b9f9d"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/63"
+color = "Olive green (check)"
+hex = "#a19a92"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/033"
+color = "Neon green"
+hex = "#c4f3c4"  # from cap photo
+
+# --- violets and pinks ---------------------------------------------------
+
+[[pens]]
+model = "point88"
+code = "88/55"
+color = "Violet"
+hex = "#bdb5d7"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/59"
+color = "Light lilac"
+hex = "#ebd4e6"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/58"
+color = "Lilac"
+hex = "#dbaac6"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/56"
+color = "Pink"
+hex = "#f8aac4"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/056"
+color = "Neon pink"
+hex = "#ffc2e1"  # from cap photo
+
+# --- reds, oranges, yellows ----------------------------------------------
+
+[[pens]]
+model = "point88"
+code = "88/40"
+color = "Red"
+hex = "#db6758"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/50"
+color = "Crimson (check)"
+hex = "#c68b8a"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/040"
+color = "Neon red"
+hex = "#ffc0bb"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/54"
+color = "Orange"
+hex = "#ffd04c"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/054"
+color = "Neon orange"
+hex = "#ffdba3"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/26"
+color = "Apricot"
+hex = "#ffefc6"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/44"
+color = "Yellow"
+hex = "#f8df6e"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/024"
+color = "Neon yellow"
+hex = "#ffffaa"  # from cap photo
+
+# --- browns, greys, black ------------------------------------------------
+
+[[pens]]
+model = "point88"
+code = "88/89"
+color = "Ochre (check)"
+hex = "#d8ae67"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/45"
+color = "Brown"
+hex = "#7f5c3f"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/94"
+color = "Light grey"
+hex = "#e1e1e1"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/96"
+color = "Grey (check)"
+hex = "#c1c0c1"  # from cap photo
+
+[[pens]]
+model = "point88"
+code = "88/46"
+color = "Black"
+hex = "#736b63"  # from cap photo
