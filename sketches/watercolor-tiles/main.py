@@ -37,6 +37,7 @@ Layers (plot in this order, light to dark):
 Run with:  uv run vsk run main.py
 """
 
+import cmath
 import importlib
 import math
 import os
@@ -68,6 +69,11 @@ TILINGS = [
     "basketweave",
     "scales",
     "voronoi",
+    "penrose",
+    "pinwheel",
+    "cairo",
+    "rhombille",
+    "sunflower",
 ]
 WARM_1, WARM_2, COOL_1, COOL_2, OUTLINE = 1, 2, 3, 4, 5
 WASH = np.array([WARM_1, WARM_2, COOL_1, COOL_2])
@@ -78,40 +84,14 @@ MIN_RUN = 2.5  # mm; shorter pen switches along a line get folded away
 STEP = 0.3  # mm between samples along a stroke
 FIELD_RES = 0.5  # mm per cell of the precomputed noise fields
 
-# Params each seed nudges, as (name, spread at variation 1, relative).
-# Relative spreads scale the value; the others add to it. Tiling type and
-# size, hatch density and pens are never nudged.
-VARIATION = [
-    ("tiling_angle", 15.0, False),
-    ("gradient_angle", 45.0, False),
-    ("gradient_center", 0.15, False),
-    ("gradient_width", 0.2, False),
-    ("cool_mix", 0.2, False),
-    ("warm_mix", 0.2, False),
-    ("mix_variation", 0.15, False),
-    ("mix_scale", 0.4, True),
-    ("bleed", 0.25, False),
-    ("bleed_warp", 0.5, True),
-    ("bleed_scale", 0.4, True),
-    ("tile_jitter", 0.03, False),
-    ("value_jitter", 0.1, False),
-    ("fade_angle", 40.0, False),
-    ("fade_cx", 0.15, False),
-    ("fade_cy", 0.15, False),
-    ("fade_inner", 0.1, False),
-    ("fade_outer", 0.1, False),
-    ("fade_ragged", 0.08, False),
-    ("ragged_scale", 0.4, True),
-    ("dissolve", 0.15, False),
-    ("fade_shrink", 0.15, False),
-    ("hatch_angle", 25.0, False),
-    ("angle_jitter", 4.0, False),
-    ("settle", 0.2, False),
-    ("gravity_angle", 25.0, False),
-    ("pool_side", 0.2, False),
-    ("granulation", 0.1, False),
-    ("fray", 0.1, False),
+# Sizes tuned for a 9x12 in page. With scale_with_page they follow the page
+# (by its short side), and Scale multiplies them; pen-scale sizes (hatch
+# spacing, rims, ink strokes) stay put, since the pens don't change.
+SCALED = [
+    "margin", "tile_size", "gap", "soften", "wobble", "wash_offset",
+    "mix_scale", "bleed_warp", "bleed_scale", "ragged_scale",
 ]
+REFERENCE_MM = 228.6  # short side of the 9x12 in page
 
 # Columns of the field stack.
 F_T, F_COOL, F_WARM, F_FADE, F_GRAN, F_FRAY, F_WOBX, F_WOBY = range(8)
@@ -278,14 +258,144 @@ def _voronoi(R, s, aspect, rng):
         for i in _span(R, s)
     ]
     cells = shapely.get_parts(shapely.voronoi_polygons(MultiPoint(pts)))
+    return [(c, _long_axis(c)) for c in cells]
+
+
+# --- Mathematical tilings ----------------------------------------------
+
+
+def _long_axis(poly) -> float:
+    """Direction of a polygon's longest extent, degrees."""
+    with np.errstate(all="ignore"):
+        rect = np.asarray(shapely.oriented_envelope(poly).exterior.coords)
+    e = np.diff(rect[:3], axis=0)
+    long = e[np.argmax(np.hypot(e[:, 0], e[:, 1]))]
+    return math.degrees(math.atan2(long[1], long[0]))
+
+
+def _penrose(R, s, aspect, rng):
+    """Penrose P3 rhombs (thick and thin), by deflating Robinson triangles
+    from a wheel of ten. Aperiodic: the pattern never repeats, though
+    five-fold stars and suns recur everywhere. s is the rhomb edge."""
+    phi = (1 + 5**0.5) / 2
+    r0 = 1.15 * R
+    tris = []
+    for i in range(10):
+        b = cmath.rect(r0, (2 * i - 1) * math.pi / 10)
+        c = cmath.rect(r0, (2 * i + 1) * math.pi / 10)
+        if i % 2 == 0:
+            b, c = c, b
+        tris.append((0, 0j, b, c))
+    for _ in range(max(0, round(math.log(r0 / s) / math.log(phi)))):
+        out = []
+        for color, a, b, c in tris:
+            if color == 0:
+                p = a + (b - a) / phi
+                out += [(0, c, p, b), (1, p, c, a)]
+            else:
+                q = b + (a - b) / phi
+                r = b + (c - b) / phi
+                out += [(1, r, c, a), (1, q, r, b), (0, r, q, a)]
+        tris = out
+    # Each rhomb is two triangles mirrored across their base b-c.
+    rhombs = {}
+    for _, a, b, c in tris:
+        key = (round(((b + c) / 2).real, 3), round(((b + c) / 2).imag, 3))
+        if key in rhombs:
+            continue
+        d = b + c - a
+        long = (a, d) if abs(d - a) > abs(c - b) else (b, c)
+        rhombs[key] = (
+            Polygon([(z.real, z.imag) for z in (a, b, d, c)]),
+            math.degrees(cmath.phase(long[1] - long[0])),
+        )
+    return list(rhombs.values())
+
+
+def _pinwheel(R, s, aspect, rng):
+    """Conway-Radin pinwheel: 1:2 right triangles, each split into five
+    smaller copies again and again. Aperiodic, and the triangles turn to
+    infinitely many directions. s is the short leg."""
+    k = 2.2 * R
+    # (right-angle corner, end of the long leg, end of the short leg)
+    tris = [
+        (complex(-k, -k / 2), complex(k, -k / 2), complex(-k, k / 2)),
+        (complex(k, k / 2), complex(-k, k / 2), complex(k, -k / 2)),
+    ]
+    for _ in range(max(0, round(math.log(k / s) / math.log(5**0.5)))):
+        out = []
+        for rv, lv, sv in tris:
+            d = sv - lv
+            h = lv + ((rv - lv) * d.conjugate()).real / abs(d) ** 2 * d  # foot of the altitude
+            # One copy cut off by the altitude; the rest is a 2x copy split
+            # into four by its midpoints.
+            m_rl, m_rs, m_ls = (h + lv) / 2, (h + rv) / 2, (lv + rv) / 2
+            out += [(h, rv, sv), (h, m_rl, m_rs), (m_rl, lv, m_ls), (m_rs, m_ls, rv), (m_ls, m_rs, m_rl)]
+        tris = out
+    return [
+        (Polygon([(z.real, z.imag) for z in t]), math.degrees(cmath.phase(t[1] - t[0])))
+        for t in tris
+    ]
+
+
+def _cairo(R, s, aspect, rng):
+    """Cairo tiling of pentagons, as on Cairo's streets: a square grid with
+    a short bar across each square (alternating horizontal and vertical),
+    each bar end joined to its square's nearest corners; every grid edge
+    becomes one pentagon. Two pentagons per square, so the grid is sized
+    to make a pentagon's area about s squared."""
+    s = s * math.sqrt(2)
+    t = 0.5486 * s  # bar length that makes all pentagon sides equal
     out = []
-    for c in cells:
-        with np.errstate(all="ignore"):
-            rect = np.asarray(shapely.oriented_envelope(c).exterior.coords)
-        e = np.diff(rect[:3], axis=0)
-        long = e[np.argmax(np.hypot(e[:, 0], e[:, 1]))]
-        out.append((c, math.degrees(math.atan2(long[1], long[0]))))
+    centre = lambda i, j: ((i + 0.5) * s, (j + 0.5) * s)
+    horiz = lambda i, j: (i + j) % 2 == 0  # square (i, j) has a horizontal bar
+    for j in _span(R, s):
+        for i in _span(R, s):
+            # Vertical grid edge x = i*s between squares (i-1, j) and (i, j).
+            hs, vs = ((i - 1, j), (i, j)) if horiz(i - 1, j) else ((i, j), (i - 1, j))
+            hx, hy = centre(*hs)
+            vx, vy = centre(*vs)
+            ex = hx + t / 2 if hs[0] < i else hx - t / 2
+            x, y0, y1 = i * s, j * s, (j + 1) * s
+            out.append((Polygon([(ex, hy), (x, y0), (vx, vy - t / 2), (vx, vy + t / 2), (x, y1)]), 0.0))
+            # Horizontal grid edge y = j*s between squares (i, j-1) and (i, j).
+            vs, hs = ((i, j - 1), (i, j)) if not horiz(i, j - 1) else ((i, j), (i, j - 1))
+            hx, hy = centre(*hs)
+            vx, vy = centre(*vs)
+            ey = vy + t / 2 if vs[1] < j else vy - t / 2
+            y, x0, x1 = j * s, i * s, (i + 1) * s
+            out.append((Polygon([(vx, ey), (x0, y), (hx - t / 2, hy), (hx + t / 2, hy), (x1, y)]), 90.0))
     return out
+
+
+def _rhombille(R, s, aspect, rng):
+    """Rhombille ("tumbling blocks"): each hexagon split into three rhombs,
+    which read as a field of cubes, especially with Hatch Align 'tile'
+    (each face hatched its own way). s is the rhomb edge."""
+    dx, dy = math.sqrt(3) * s, 1.5 * s
+    ang = np.radians(np.arange(6) * 60 + 30)
+    ring = np.column_stack([np.cos(ang), np.sin(ang)]) * s
+    out = []
+    for j in _span(R, dy):
+        for i in _span(R, dx):
+            c = np.array([i * dx + (j % 2) * dx / 2, j * dy])
+            v = ring + c
+            for k in (0, 2, 4):
+                out.append((Polygon([c, v[k], v[k + 1], v[(k + 2) % 6]]), 30.0 + 60 * (k + 1)))
+    return out
+
+
+def _sunflower(R, s, aspect, rng):
+    """Cells around seeds placed at the golden angle (137.5 degrees), as in a
+    sunflower head: equal-size cells packed in interlocking spirals. Hatching
+    runs around the spiral. s is the average cell spacing."""
+    golden = math.pi * (3 - 5**0.5)
+    c = s / math.sqrt(math.pi)
+    k = np.arange(int((1.2 * R / c) ** 2))
+    r, th = c * np.sqrt(k + 0.5), k * golden
+    pts = np.column_stack([r * np.cos(th), r * np.sin(th)])
+    cells = shapely.get_parts(shapely.voronoi_polygons(MultiPoint(pts), ordered=True))
+    return [(cell, math.degrees(a) + 90) for cell, a in zip(cells, th)]
 
 
 TILE_FUNCS = {
@@ -298,36 +408,49 @@ TILE_FUNCS = {
     "basketweave": _basketweave,
     "scales": _scales,
     "voronoi": _voronoi,
+    "penrose": _penrose,
+    "pinwheel": _pinwheel,
+    "cairo": _cairo,
+    "rhombille": _rhombille,
+    "sunflower": _sunflower,
 }
 
 
 class WatercolorTilesSketch(vsketch.SketchClass):
     # --- Page -------------------------------------------------------------
-    page_size = vsketch.Param("9inx12in", choices=PAGE_SIZES, description=(
+    page_size = vsketch.Param("9inx12in", choices=PAGE_SIZES, random=False, description=(
         "Paper size the drawing is laid out on. The tiling, fade and "
         "gradient all scale to fill it (inside the margin)."
     ))
-    landscape = vsketch.Param(False, description=(
+    landscape = vsketch.Param(False, random=False, description=(
         "Off: the page is portrait (taller than wide).\n"
         "On: the page is turned to landscape (wider than tall)."
     ))
-    margin = vsketch.Param(15.0, min_value=0.0, max_value=60.0, step=1.0, description=(
+    margin = vsketch.Param(15.0, min_value=0.0, max_value=60.0, step=1.0, random=False, description=(
         "Blank border around the drawing, mm. The gradient and fade are "
         "measured inside it.\n\n"
         "Small: the tiles run nearly to the paper edge.\n"
         "Large: a smaller drawing with a wide white border.\n\n"
-        "With Edge Mode 'whole', tiles on the boundary can still poke a "
-        "little into the margin."
+        "With Edge Mode 'overhang', tiles on the boundary can poke into "
+        "the margin."
     ))
-    variation = vsketch.Param(0.5, min_value=0.0, max_value=1.0, step=0.05, description=(
-        "How far each seed (the Seed box and Randomize) pushes the color, "
-        "fade and wash settings away from their slider values, so every "
-        "seed is a different composition. Params it nudges say so in their "
-        "tooltip.\n\n"
-        "0: the sliders are used exactly; a new seed only reshuffles noise "
-        "and per-tile randomness.\n"
-        "1: big swings per seed (e.g. the gradient direction can turn by up "
-        "to 45 degrees)."
+    scale_with_page = vsketch.Param(True, random=False, description=(
+        "Whether the composition shrinks and grows with the paper. Its "
+        "sizes (tiles, gaps, margin, noise features) are tuned for a 9x12 in "
+        "page.\n\n"
+        "On: they scale with the page's short side, so a smaller page shows "
+        "the same composition, smaller. Hatch spacing, rims and ink strokes "
+        "keep their size, since the pens don't change.\n"
+        "Off: sizes are used as given in mm on any page, so a smaller page "
+        "shows a cropped piece of the composition at full size."
+    ))
+    scale = vsketch.Param(1.0, min_value=0.25, max_value=3.0, step=0.05, random=False, description=(
+        "Zoom on the composition: multiplies the tile size, gaps, margin "
+        "and noise features (on top of Scale With Page).\n\n"
+        "Small: more, smaller tiles and finer color variation; the same "
+        "hatch lines fill them, so they read as a fine mosaic.\n"
+        "Large: fewer, bigger tiles and broad color shifts, as if zoomed "
+        "in."
     ))
 
     # --- Tiling -----------------------------------------------------------
@@ -343,22 +466,37 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "horizontal and vertical.\n"
         "scales: overlapping fish scales, round at the bottom and pointed "
         "on top.\n"
-        "voronoi: irregular organic cells, different for every seed."
+        "voronoi: irregular organic cells, different for every seed.\n"
+        "penrose: Penrose's thick and thin rhombs; never repeats, but "
+        "five-fold stars and suns recur everywhere.\n"
+        "pinwheel: right triangles split into five again and again; never "
+        "repeats, and the triangles point in endless directions.\n"
+        "cairo: pentagons, as paved on Cairo's streets; they pair into "
+        "hexagons that cross at right angles.\n"
+        "rhombille: hexagons split into three rhombs, reading as stacked "
+        "cubes; with Hatch Align 'tile' each cube face gets its own "
+        "direction.\n"
+        "sunflower: equal cells packed in interlocking spirals around the "
+        "page centre, like a sunflower head; hatching runs around the "
+        "spirals."
     ))
-    tile_size = vsketch.Param(12.0, min_value=2.0, max_value=60.0, step=0.5, description=(
+    tile_size = vsketch.Param(12.0, min_value=2.0, max_value=60.0, step=0.5, random=vsketch.Range(6, 30, log=True), description=(
         "Size of one tile, mm: the width of a diamond, scale or hexagon, "
         "the short side of a rectangle, brick or plank, a triangle's side, "
-        "or the average spacing of voronoi cells.\n\n"
+        "the edge of a penrose or rhombille rhomb, a pinwheel triangle's "
+        "short side, about the width of a cairo pentagon, or the average spacing of voronoi "
+        "and sunflower cells. Penrose and pinwheel snap to the nearest size "
+        "their subdivision allows.\n\n"
         "Small: many small tiles; the gradient reads as a fine mosaic and "
         "the gaps and rims add up to a lot of white and edge lines.\n"
         "Large: few big tiles, each showing its own hatching and settling "
         "clearly."
     ))
-    tile_aspect = vsketch.Param(1.6, min_value=1.0, max_value=5.0, step=0.1, description=(
+    tile_aspect = vsketch.Param(1.6, min_value=1.0, max_value=5.0, step=0.1, random=vsketch.Range(1.0, 3.0), description=(
         "Long side over short side of each tile. Used by diamond (height "
         "over width), square, brick and herringbone (plank length over "
         "width, at least 1.5), and basketweave (rounded to the number of "
-        "planks per block). Hex, triangle, scales and voronoi ignore it.\n\n"
+        "planks per block). The other tilings ignore it.\n\n"
         "1: squares, squat diamonds, square bricks.\n"
         "Large: long thin planks and tall narrow diamonds."
     ))
@@ -367,33 +505,35 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "pattern's natural orientation; 90 turns it a quarter turn "
         "clockwise. With Hatch Align 'tile' the hatching turns with it."
     ))
-    edge_mode = vsketch.Param("whole", choices=["whole", "clip"], description=(
+    edge_mode = vsketch.Param("inside", choices=["inside", "overhang", "clip"], description=(
         "What happens to tiles at the edge of the drawing area.\n\n"
-        "whole: tiles are kept whole if their centre is inside the margin, "
-        "giving a ragged, stepped outline.\n"
+        "inside: only tiles entirely inside the margin are drawn, giving a "
+        "stepped outline that never crosses it.\n"
+        "overhang: tiles are kept whole if their centre is inside the "
+        "margin, so big or long tiles poke into it.\n"
         "clip: tiles are cut off at the margin, giving a straight "
         "rectangular outline (most visible with Fade Shape 'none')."
     ))
-    gap = vsketch.Param(1.0, min_value=0.0, max_value=6.0, step=0.1, description=(
+    gap = vsketch.Param(1.0, min_value=0.0, max_value=6.0, step=0.1, random=vsketch.Range(0.3, 2.5), description=(
         "White paper left between neighbouring tiles, mm (halved under "
         "Outline 'line and wash', where the ink line separates the tiles).\n\n"
         "0: washes touch, and tiles read through their rims only.\n"
         "Large: tiles float apart as separate islands on a white lattice."
     ))
-    soften = vsketch.Param(0.6, min_value=0.0, max_value=5.0, step=0.1, description=(
+    soften = vsketch.Param(0.6, min_value=0.0, max_value=5.0, step=0.1, random=vsketch.Range(0.0, 1.5), description=(
         "Rounds the corners of each painted tile, mm.\n\n"
         "0: sharp corners.\n"
         "Large: corners round off into soft, pebble-like shapes; tiles "
         "smaller than about twice this vanish."
     ))
-    wobble = vsketch.Param(0.4, min_value=0.0, max_value=4.0, step=0.1, description=(
+    wobble = vsketch.Param(0.4, min_value=0.0, max_value=4.0, step=0.1, random=vsketch.Range(0.0, 1.2), description=(
         "How far the painted tile edges wander from the true tile shape, "
         "mm, like a hand-laid wash.\n\n"
         "0: crisp, geometric edges.\n"
         "Large: lumpy, organic edges, and the white gaps between tiles vary "
         "in width."
     ))
-    wash_offset = vsketch.Param(0.6, min_value=0.0, max_value=4.0, step=0.05, description=(
+    wash_offset = vsketch.Param(0.6, min_value=0.0, max_value=4.0, step=0.05, random=vsketch.Range(0.0, 1.5), description=(
         "Only with Outline 'line and wash'. Each tile's wash is shifted off "
         "its true place by up to this much, mm, in a random direction, so "
         "color spills over the ink line on one side and pulls away on the "
@@ -419,7 +559,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "page is warm.\n"
         "Large: most of the page is cool."
     ))
-    gradient_width = vsketch.Param(0.5, min_value=0.0, max_value=1.5, step=0.01, description=(
+    gradient_width = vsketch.Param(0.5, min_value=0.0, max_value=1.5, step=0.01, random=vsketch.Range(0.1, 1.0), description=(
         "How wide the blend between cool and warm is, as a fraction of the "
         "drawing.\n\n"
         "0: a hard boundary; tiles are either cool or warm.\n"
@@ -448,7 +588,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "1: patches swing all the way to one pen or the other, like "
         "pigments that separated in the wash."
     ))
-    mix_scale = vsketch.Param(70.0, min_value=5.0, max_value=300.0, step=5.0, description=(
+    mix_scale = vsketch.Param(70.0, min_value=5.0, max_value=300.0, step=5.0, random=vsketch.Range(20, 200, log=True), description=(
         "Size of those mix patches, mm.\n\n"
         "Small: the mix flickers from tile to tile.\n"
         "Large: broad, slow swaths of one pen across many tiles."
@@ -462,26 +602,26 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "1: wet-in-wet; color changes smoothly within each tile and runs "
         "continuously across the gaps."
     ))
-    bleed_warp = vsketch.Param(20.0, min_value=0.0, max_value=100.0, step=1.0, description=(
+    bleed_warp = vsketch.Param(20.0, min_value=0.0, max_value=100.0, step=1.0, random=vsketch.Range(0, 50), description=(
         "How far the cool/warm boundary meanders, mm, like colors bleeding "
         "into each other.\n\n"
         "0: straight, even bands.\n"
         "Large: tongues of warm run into the cool side and back, with "
         "irregular blooms along the boundary."
     ))
-    bleed_scale = vsketch.Param(60.0, min_value=5.0, max_value=300.0, step=5.0, description=(
+    bleed_scale = vsketch.Param(60.0, min_value=5.0, max_value=300.0, step=5.0, random=vsketch.Range(20, 200, log=True), description=(
         "Size of those meanders, mm.\n\n"
         "Small: a tight, crinkly boundary.\n"
         "Large: broad, slow swings."
     ))
-    tile_jitter = vsketch.Param(0.05, min_value=0.0, max_value=0.5, step=0.01, description=(
+    tile_jitter = vsketch.Param(0.05, min_value=0.0, max_value=0.5, step=0.01, random=vsketch.Range(0.0, 0.15), description=(
         "Random shift of each tile's color along the gradient, as a "
         "fraction of the page.\n\n"
         "0: tiles follow the gradient smoothly.\n"
         "Large: a speckled mosaic, with warm tiles scattered into the cool "
         "side and vice versa."
     ))
-    value_jitter = vsketch.Param(0.25, min_value=0.0, max_value=1.0, step=0.05, description=(
+    value_jitter = vsketch.Param(0.25, min_value=0.0, max_value=1.0, step=0.05, random=vsketch.Range(0.0, 0.6), description=(
         "Random lightening of each tile's whole wash.\n\n"
         "0: every tile is equally strong.\n"
         "Large: tiles vary from full to nearly blank, like a hand-painted "
@@ -489,7 +629,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
     ))
 
     # --- Fade -------------------------------------------------------------
-    fade_shape = vsketch.Param("radial", choices=["radial", "linear", "vignette", "none"], description=(
+    fade_shape = vsketch.Param("radial", choices=["radial", "linear", "vignette", "none"], random=["radial", "linear", "vignette"], description=(
         "How the wash fades out into the paper.\n\n"
         "radial: strongest around a centre point (Fade Cx/Cy), fading out "
         "in every direction.\n"
@@ -516,7 +656,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "Only with Fade Shape 'radial'. Vertical position of the strongest "
         "point, from the top (0) to the bottom (1) of the drawing."
     ))
-    fade_inner = vsketch.Param(0.35, min_value=0.0, max_value=1.5, step=0.01, description=(
+    fade_inner = vsketch.Param(0.35, min_value=0.0, max_value=1.5, step=0.01, random=vsketch.Range(0.1, 0.6), description=(
         "Where the fade starts: inside this distance the wash is at full "
         "strength. Measured from the centre (radial, vignette) or the "
         "strong side (linear); 1 is the far corner or edge.\n\n"
@@ -524,7 +664,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "Large: most of the drawing is solid, and the fade is pushed to the "
         "outside."
     ))
-    fade_outer = vsketch.Param(0.95, min_value=0.0, max_value=1.5, step=0.01, description=(
+    fade_outer = vsketch.Param(0.95, min_value=0.0, max_value=1.5, step=0.01, random=vsketch.Range(0.6, 1.2), description=(
         "Where the fade ends: beyond this distance there is only paper. "
         "Same scale as Fade Inner.\n\n"
         "Small: the wash stops early, leaving a wide white surround.\n"
@@ -532,13 +672,13 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "Close to Fade Inner: a short, abrupt fade.\n"
         "Far from it: a long, gentle one."
     ))
-    fade_ragged = vsketch.Param(0.15, min_value=0.0, max_value=0.6, step=0.01, description=(
+    fade_ragged = vsketch.Param(0.15, min_value=0.0, max_value=0.6, step=0.01, random=vsketch.Range(0.0, 0.35), description=(
         "How irregular the fade's edge is.\n\n"
         "0: a smooth geometric edge (a clean circle, line or rectangle).\n"
         "Large: a blotchy edge with inlets of paper and stray islands of "
         "wash, like a wash running out on rough paper."
     ))
-    ragged_scale = vsketch.Param(45.0, min_value=5.0, max_value=300.0, step=5.0, description=(
+    ragged_scale = vsketch.Param(45.0, min_value=5.0, max_value=300.0, step=5.0, random=vsketch.Range(15, 150, log=True), description=(
         "Size of the blotches on the fade's edge, mm.\n\n"
         "Small: a finely frayed edge.\n"
         "Large: big lobes and bays."
@@ -589,7 +729,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "90: vertical.\n\n"
         "With Hatch Align 'tile' it is added to each tile's axis."
     ))
-    angle_jitter = vsketch.Param(8.0, min_value=0.0, max_value=90.0, step=1.0, description=(
+    angle_jitter = vsketch.Param(8.0, min_value=0.0, max_value=90.0, step=1.0, random=vsketch.Range(0, 25), description=(
         "Random turn of each tile's hatching, up to this many degrees "
         "either way.\n\n"
         "0: every tile hatched in the same direction, so lines line up "
@@ -597,26 +737,26 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "Large: each tile's hatching points its own way, which makes the "
         "tiles read as separate brush washes."
     ))
-    spacing = vsketch.Param(0.6, min_value=0.2, max_value=5.0, step=0.05, description=(
+    spacing = vsketch.Param(0.6, min_value=0.2, max_value=5.0, step=0.05, random=False, description=(
         "Distance between hatch lines where the ink is strongest, mm; "
         "lighter areas space them further apart.\n\n"
         "Small: dense, dark, near-solid color, and much longer plots. Below "
         "about twice your pen width, lines merge into solid ink.\n"
         "Large: open hatching with visible lines and lots of paper showing."
     ))
-    ink = vsketch.Param(1.0, min_value=0.05, max_value=1.0, step=0.05, description=(
+    ink = vsketch.Param(1.0, min_value=0.05, max_value=1.0, step=0.05, random=False, description=(
         "Overall strength of the whole wash.\n\n"
         "1: the strongest areas use every hatch line.\n"
         "Small: everything is paler, with fewer lines, as if the paint were "
         "more diluted."
     ))
-    granulation = vsketch.Param(0.2, min_value=0.0, max_value=1.0, step=0.05, description=(
+    granulation = vsketch.Param(0.2, min_value=0.0, max_value=1.0, step=0.05, random=vsketch.Range(0.0, 0.6), description=(
         "Breaks lines in pale areas into dashes and specks, like pigment "
         "settling into rough paper or a dry brush. Strong areas stay solid.\n\n"
         "0: smooth, unbroken lines.\n"
         "Large: pale areas turn speckled and broken."
     ))
-    cross_spread = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, description=(
+    cross_spread = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, random=vsketch.Range(0.5, 1.5), description=(
         "Only with Layering 'cross'. Scales the angles between the pens' "
         "hatching.\n\n"
         "0: all pens hatch in the same direction, overlapping.\n"
@@ -647,7 +787,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
     ))
 
     # --- Edges ------------------------------------------------------------
-    edge_rings = vsketch.Param(1, min_value=0, max_value=6, description=(
+    edge_rings = vsketch.Param(1, min_value=0, max_value=6, random=vsketch.Range(0, 3), description=(
         "Lines traced around the inside of each tile's rim, in the wash "
         "pens, like pigment that dried darker at the edge of a wash. Inner "
         "rings only appear where the wash is stronger.\n\n"
@@ -655,12 +795,12 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "1: a single rim line.\n"
         "More: heavier, darker banded rims."
     ))
-    edge_spacing = vsketch.Param(0.5, min_value=0.2, max_value=3.0, step=0.05, description=(
+    edge_spacing = vsketch.Param(0.5, min_value=0.2, max_value=3.0, step=0.05, random=vsketch.Range(0.3, 1.2), description=(
         "Distance between the rim lines, mm (with two or more Edge Rings).\n\n"
         "Small: rings pack into one thick dark rim.\n"
         "Large: separate concentric outlines."
     ))
-    edge_strength = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, description=(
+    edge_strength = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, random=vsketch.Range(0.3, 1.5), description=(
         "How readily the rims appear.\n\n"
         "0: no rims.\n"
         "Small: rims only around the strongest tiles, and only the outer "
@@ -674,7 +814,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "0: even rims all round each tile.\n"
         "1: rims only along the downhill edge, tapering away uphill."
     ))
-    outline = vsketch.Param("none", choices=["none", "line and wash", "traced"], description=(
+    outline = vsketch.Param("none", choices=["none", "line and wash", "traced"], random=False, description=(
         "Ink outlines in a fifth pen (layer 5).\n\n"
         "none: no outlines; tiles are defined by color and rims only.\n"
         "line and wash: an ink drawing of the true tile edges, each shared "
@@ -684,7 +824,7 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "traced: each painted tile shape is outlined exactly; neighbours "
         "get double lines, like leaded stained glass."
     ))
-    outline_fade = vsketch.Param(0.6, min_value=0.0, max_value=1.0, step=0.05, description=(
+    outline_fade = vsketch.Param(0.6, min_value=0.0, max_value=1.0, step=0.05, random=vsketch.Range(0.3, 0.9), description=(
         "Only with an Outline. How strong the wash must be for the ink line "
         "to appear; around this level the line breaks into dashes.\n\n"
         "Small: ink is drawn almost wherever there is color, out into the "
@@ -719,48 +859,48 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         "the preview looks; the plot uses whichever pen you load for layer "
         "5."
     ))
-    warm_gain_1 = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, description=(
+    warm_gain_1 = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, random=False, description=(
         "Line density multiplier for warm pen 1 (layer 1), e.g. to boost a "
         "pale ink.\n\n"
         "0: this pen draws nothing and leaves gaps where it would be.\n"
         "1: normal.\n"
         "2: twice as many lines (up to full density)."
     ))
-    warm_gain_2 = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, description=(
+    warm_gain_2 = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, random=False, description=(
         "Line density multiplier for warm pen 2 (layer 2).\n\n"
         "0: this pen draws nothing and leaves gaps where it would be.\n"
         "1: normal.\n"
         "2: twice as many lines (up to full density)."
     ))
-    cool_gain_1 = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, description=(
+    cool_gain_1 = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, random=False, description=(
         "Line density multiplier for cool pen 1 (layer 3).\n\n"
         "0: this pen draws nothing and leaves gaps where it would be.\n"
         "1: normal.\n"
         "2: twice as many lines (up to full density)."
     ))
-    cool_gain_2 = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, description=(
+    cool_gain_2 = vsketch.Param(1.0, min_value=0.0, max_value=2.0, step=0.05, random=False, description=(
         "Line density multiplier for cool pen 2 (layer 4).\n\n"
         "0: this pen draws nothing and leaves gaps where it would be.\n"
         "1: normal.\n"
         "2: twice as many lines (up to full density)."
     ))
-    pen_width = vsketch.Param(0.35, min_value=0.1, max_value=2.0, step=0.05, description=(
+    pen_width = vsketch.Param(0.35, min_value=0.1, max_value=2.0, step=0.05, random=False, description=(
         "Tip width of the four wash pens, mm. Only changes how thick lines "
         "look in the preview (and the pen width saved in the SVG), not "
         "where lines go. Set it to your real pens to judge how dense the "
         "plot will look."
     ))
-    outline_width = vsketch.Param(0.2, min_value=0.05, max_value=2.0, step=0.05, description=(
+    outline_width = vsketch.Param(0.2, min_value=0.05, max_value=2.0, step=0.05, random=False, description=(
         "Tip width of the outline pen, mm. Only changes the preview (and "
         "the SVG's pen width), not the lines themselves."
     ))
-    line_wobble = vsketch.Param(0.3, min_value=0.0, max_value=3.0, step=0.05, description=(
+    line_wobble = vsketch.Param(0.3, min_value=0.0, max_value=3.0, step=0.05, random=vsketch.Range(0.0, 1.0), description=(
         "Only with Outline 'line and wash'. How much each ink stroke bows "
         "away from a straight line, mm.\n\n"
         "0: ruled, perfectly straight edges.\n"
         "Large: loose, curving strokes, like a quick freehand sketch."
     ))
-    line_overshoot = vsketch.Param(0.8, min_value=0.0, max_value=4.0, step=0.1, description=(
+    line_overshoot = vsketch.Param(0.8, min_value=0.0, max_value=4.0, step=0.1, random=vsketch.Range(0.0, 2.0), description=(
         "Only with Outline 'line and wash'. How far ink strokes run past "
         "the tile corners (some stop short instead), mm.\n\n"
         "0: strokes meet exactly at the corners.\n"
@@ -812,8 +952,8 @@ class WatercolorTilesSketch(vsketch.SketchClass):
 
     def _compute(self, vsk: vsketch.Vsketch) -> None:
         """All the geometry: fills self.strokes."""
-        self._vary()
         self.page_w, self.page_h = self._page_mm(vsk)
+        self._scale_sizes()
         m = self.margin
         self.area = box(m, m, self.page_w - m, self.page_h - m)
         self._build_fields()
@@ -873,17 +1013,13 @@ class WatercolorTilesSketch(vsketch.SketchClass):
             (self.field, gp, tp, phases, *self._polylines(shapes)),
         )
         self.strokes = self._collect([hatch_out, line_out])
-    def _vary(self) -> None:
-        """Nudge the VARIATION params by a seeded amount. Setting them on the
-        instance shadows the class Params for this draw only."""
-        rng = np.random.default_rng([self.seed, 2])
-        params = self.get_params()
-        for name, spread, relative in VARIATION:
-            d = rng.uniform(-1, 1) * spread * self.variation
-            v = getattr(self, name)
-            v = v * (1 + d) if relative else v + d
-            p = params[name]
-            setattr(self, name, float(np.clip(v, p.min, p.max)))
+    def _scale_sizes(self) -> None:
+        """Scale the composition's sizes to the page and by Scale."""
+        k = self.scale
+        if self.scale_with_page:
+            k *= min(self.page_w, self.page_h) / REFERENCE_MM
+        for name in SCALED:
+            setattr(self, name, getattr(self, name) * k)
 
     def finalize(self, vsk: vsketch.Vsketch) -> None:
         vsk.vpype("linemerge linesimplify reloop linesort")
@@ -1162,12 +1298,13 @@ class WatercolorTilesSketch(vsketch.SketchClass):
 
     def _raw_tiles(self, R: float) -> tuple[np.ndarray, np.ndarray]:
         """The tiling around the origin, before rotation and placement. This
-        is the slow part (scales especially), and the seed's `variation`
-        nudges tiling_angle, so it is cached apart from the placement."""
+        is the slow part (scales, penrose, pinwheel especially), and
+        randomizing moves tiling_angle, so it is cached apart from the
+        placement."""
         key = (
             # Only voronoi tiles are random; the rest survive a new seed.
             self.seed if self.tiling == "voronoi" else None,
-            self.tiling, self.tile_size, self.tile_aspect, R,
+            self.tiling, self.tile_size, self.tile_aspect, round(R, 1),
         )
         cached_key, raw = WatercolorTilesSketch._raw_tile_cache
         if cached_key != key:
@@ -1188,8 +1325,10 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         if self.edge_mode == "clip":
             polys = shapely.intersection(polys, self.area)
             keep = ~shapely.is_empty(polys) & (shapely.area(polys) >= 0.5)
-        else:
+        elif self.edge_mode == "overhang":
             keep = shapely.contains(self.area, shapely.centroid(polys))
+        else:
+            keep = shapely.contains(self.area, polys)
         return polys[keep], angles[keep] + self.tiling_angle
 
     def _shapes(self, polys: np.ndarray, fade: np.ndarray, offset: np.ndarray) -> np.ndarray:
@@ -1251,15 +1390,17 @@ class WatercolorTilesSketch(vsketch.SketchClass):
         return w / px_per_mm, h / px_per_mm
 
 
-# Each param the seed nudges says so in its tooltip.
-for _name, _spread, _relative in VARIATION:
-    _param = WatercolorTilesSketch.get_params()[_name]
-    _param.description += (
-        "\n\nEach seed also nudges this around its slider value, by up to "
-        + (f"{_spread:.0%}" if _relative else f"{_spread:g}")
-        + (" degrees" if _name.endswith("_angle") else "")
-        + " at Variation 1 (see Variation)."
-    )
+# Tooltips say which sizes scale with the page.
+def _annotate() -> None:
+    params = WatercolorTilesSketch.get_params()
+    for name in SCALED:
+        params[name].description += (
+            "\n\nSized for a 9x12 in page: follows the page with Scale With "
+            "Page, and is multiplied by Scale."
+        )
+
+
+_annotate()
 
 
 if __name__ == "__main__":

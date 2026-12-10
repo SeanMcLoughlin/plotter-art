@@ -29,9 +29,21 @@ The workspace uses [a fork of vsketch](https://github.com/SeanMcLoughlin/vsketch
   newlines break lines, and a short `label:` at the start of a line is bold.
 - **Reset buttons:** each parameter has a reset button that restores its
   declared default. It is greyed out while the parameter is at its default.
+- **Temperature:** a Temperature setting next to the seed decides how much
+  Randomize changes the parameters. Each parameter changes with probability
+  equal to the temperature, moving that fraction of the way from the value
+  you set by hand toward a sample of its distribution. The new values are
+  written into the sliders, temperature 0 restores your values, a lock
+  toggle per parameter keeps it fixed, and Keep adopts the current values.
+  Distributions default to a bounded number's whole range, all of a
+  choice's options, or 50/50 for checkboxes (unbounded numbers and text are
+  never randomized). Override them per parameter with `random=False`,
+  `vsketch.Range(lo, hi, log=True)`, a list of options, or
+  `vsketch.Custom(fn)`. `vsk save --temperature T` does the same from the
+  command line.
 - **One redraw at a time:** changes made while a redraw runs are merged into
   one follow-up redraw, so fast changes don't pile up or leave a stale
   drawing showing.
 
-Sketches that pass `description=` need the fork; stock vsketch rejects
-the argument.
+Sketches that pass `description=` or `random=` need the fork; stock
+vsketch rejects those arguments.

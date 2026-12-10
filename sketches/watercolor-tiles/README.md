@@ -16,17 +16,37 @@ Compare hatching approaches side by side:
 uv run vsk save main.py -p hatch_style dither,flow -p layering cross,interleave
 ```
 
-## Seeds
+## Seeds and temperature
 
-vsketch's seed (the viewer's Seed box and Randomize button, `--seed`)
-reshuffles the noise and the tiles, and it also nudges the color, fade and
-wash params around their set values. `variation` sets how far (0 = use
-the params exactly). Tiling type and size, hatch density and pens are never
-nudged. See `VARIATION` in `main.py`. To compare seeds side by side:
+Randomizing is done by the repo's vsketch fork (see the top-level README):
+the Temperature next to the seed sets how much Randomize changes the
+parameters, and the new values show up in the sliders. This sketch only
+says how each parameter may vary, with `random=` on its Param:
+
+- Never: page, margin, scale, hatch spacing and ink, outline mode, pen
+  colors, gains and widths.
+- Log ranges for sizes (`tile_size` 6 to 30 mm) and noise scales.
+- Narrower ranges where the full slider range is mostly unusable (gaps,
+  wobble, fade edges, rims, jitter).
+- `fade_shape` never randomizes to `none`.
+
+Everything else (tiling, gradient, angles, mixes, hatch style) uses its
+whole range or all its options. Each parameter's tooltip ends with its
+distribution. From the command line:
 
 ```sh
-uv run vsk save main.py --seed 0..8
+uv run vsk save main.py --seed 0..8 --temperature 0.5
 ```
+
+## Page size and scale
+
+The composition's sizes (tile size, gaps, margin, noise features) are tuned
+for a 9x12 in page. With `scale_with_page` on (the default) they follow the
+page's short side, so a 5.5x8.5 in page shows the same composition,
+smaller. `scale` zooms the composition on top of that. Pen-sized
+settings (hatch spacing, rims, ink strokes) keep their size, since the
+pens don't change. `edge_mode = inside` (the default) only draws tiles
+that fit entirely inside the margin.
 
 ## Layers
 
@@ -46,12 +66,23 @@ uv run vpype read output/main.svg forlayer write "output/main_layer%_lid%.svg" e
 
 ## Tilings
 
-`diamond`, `square`, `hex`, `triangle`, `brick`, `herringbone`,
-`basketweave`, `scales`, `voronoi`. `tile_aspect` is the long side over the
-short side for diamond, square, brick and herringbone. For basketweave it is
-rounded to the number of planks per block. `tiling_angle` rotates the whole
-tiling. `hatch_align = tile` lays each tile's hatching along its long axis,
-which suits herringbone and basketweave.
+| Tiling | |
+|---|---|
+| `diamond`, `square`, `hex`, `triangle` | regular grids |
+| `brick`, `herringbone`, `basketweave` | planks |
+| `scales` | overlapping fish scales |
+| `voronoi` | random organic cells, new for every seed |
+| `penrose` | Penrose P3 thick and thin rhombs, from deflating Robinson triangles. Aperiodic: it never repeats, but five-fold stars and suns recur |
+| `pinwheel` | Conway-Radin pinwheel: 1:2 right triangles, each split into five smaller copies. Aperiodic, with triangles turned to endlessly many directions (more visible at small tile sizes) |
+| `cairo` | Cairo pentagons: pairs form hexagons that cross at right angles |
+| `rhombille` | hexagons split into three rhombs, reading as stacked cubes. Try `hatch_align = tile` |
+| `sunflower` | Voronoi cells of golden-angle seeds, packed in interlocking spirals like a sunflower head. `hatch_align = tile` hatches around the spirals |
+
+`tile_aspect` is the long side over the short side for diamond, square,
+brick and herringbone. For basketweave it is rounded to the number of
+planks per block. `tiling_angle` rotates the whole tiling. `hatch_align =
+tile` lays each tile's hatching along its long axis, which suits
+herringbone, basketweave, rhombille, pinwheel and sunflower.
 
 ## How the watercolor effects work
 
