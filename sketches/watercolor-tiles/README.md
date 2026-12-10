@@ -1,0 +1,119 @@
+# plotter-watercolor-tiles
+
+A tiled field washed with a gradient from a cool pair of pens to a warm pair
+(blue-green to red-yellow by default) that fades
+out into the paper. It's an experiment in getting watercolor behavior out of
+four pens and hatching.
+
+```sh
+uv run vsk run main.py      # interactive viewer with parameter sliders
+uv run vsk save main.py     # write an SVG to output/
+```
+
+Compare hatching approaches side by side:
+
+```sh
+uv run vsk save main.py -p hatch_style dither,flow -p layering cross,interleave
+```
+
+## Seeds
+
+vsketch's seed (the viewer's Seed box and Randomize button, `--seed`)
+reshuffles the noise and the tiles, and it also nudges the color, fade and
+wash params around their set values. `variation` sets how far (0 = use
+the params exactly). Tiling type and size, hatch density and pens are never
+nudged. See `VARIATION` in `main.py`. To compare seeds side by side:
+
+```sh
+uv run vsk save main.py --seed 0..8
+```
+
+## Layers
+
+| Layer | Pen               |
+|-------|-------------------|
+| 1     | warm color 1 (default yellow) |
+| 2     | warm color 2 (default red)    |
+| 3     | cool color 1 (default green)  |
+| 4     | cool color 2 (default blue)   |
+| 5     | outline (optional)|
+
+Plot them light to dark without moving the paper. To split into one SVG per pen:
+
+```sh
+uv run vpype read output/main.svg forlayer write "output/main_layer%_lid%.svg" end
+```
+
+## Tilings
+
+`diamond`, `square`, `hex`, `triangle`, `brick`, `herringbone`,
+`basketweave`, `scales`, `voronoi`. `tile_aspect` is the long side over the
+short side for diamond, square, brick and herringbone. For basketweave it is
+rounded to the number of planks per block. `tiling_angle` rotates the whole
+tiling. `hatch_align = tile` lays each tile's hatching along its long axis,
+which suits herringbone and basketweave.
+
+## How the watercolor effects work
+
+| Watercolor effect      | Plotter version | Params |
+|------------------------|-----------------|--------|
+| Mixed pigments         | There are no mixed inks. The two pens of each pair mix optically: either each pen hatches at its own angle (`cross`) or the pens share one set of lines and each line switches pen as the mix changes (`interleave`). | `layering`, `cool_mix`, `warm_mix`, `mix_variation`, `cross_spread` |
+| Bleeding / wet-in-wet  | The cool-to-warm gradient is warped by smooth noise. Tiles either take one flat color (`bleed` 0, wet-on-dry) or let color drift across them (`bleed` 1). Each tile is also nudged along the gradient. | `bleed`, `bleed_warp`, `bleed_scale`, `tile_jitter` |
+| Uneven wash            | Each tile is lightened at random. Pigment settles to the downhill side of a tile (`gravity_angle`), so `flow` hatching fans open on the uphill side. | `value_jitter`, `settle`, `gravity_angle` |
+| Pooled edges           | Inset rings along each tile's rim, mostly on its downhill side. | `edge_rings`, `edge_spacing`, `edge_strength`, `pool_side` |
+| Granulation            | Fine noise breaks up lines where the ink is thin. | `granulation` |
+| Fade to paper          | An ink mask (radial, linear or vignette) with a ragged noise edge. It thins the hatching, shrinks tiles into islands and drops them at random. | `fade_*`, `ragged_scale`, `dissolve`, `fade_shrink` |
+| White resist / hand edges | Paper gaps between tiles, rounded corners and wobbly edges. | `gap`, `soften`, `wobble` |
+| Line and wash          | One crisp ink line along the true tile edges, each shared edge drawn once. The loose washes float inside without quite meeting it. The ink holds the core of the wash and breaks into dashes before the color fades. | `outline`, `outline_fade`, `outline_width`, `outline_color`, `line_wobble`, `line_overshoot`, `wash_offset` |
+
+Hatch styles:
+
+- **dither**: straight parallel lines. Density comes from an ordered dither
+  over line indices, so half density keeps every other line. Lines end
+  where the density drops below their threshold, which frays the edges.
+- **flow**: lines are level sets of the running integral of ink density
+  across the hatch direction, so spacing is `spacing / density`. Lines
+  bunch where ink pools and fan out and bend where it thins.
+
+Outline modes (`outline`, layer 5):
+
+- **line and wash**: an ink drawing with watercolor loosely laid in.
+  Each tile edge is its own hand stroke: it bows slightly (`line_wobble`)
+  and runs past or stops short of the corners (`line_overshoot`). Each
+  wash is laid a little off the drawing (`wash_offset`), so color kisses
+  or crosses the line on one side and pulls away on the other. `gap` is
+  halved in this mode. Use a
+  fine pen (0.1–0.2 mm). Black is bold, while sepia or dark grey sits
+  more quietly with the colors. Lower `outline_fade` to carry the ink
+  further into the fade.
+- **traced**: each painted tile shape outlined. Neighbors get double lines,
+  and with a small `gap` they merge into a heavy, stained-glass lattice.
+
+The `*_color` params set the preview color of each pen layer. They don't
+change the plot, since that comes down to which pen you load. In the
+viewer each one has a color picker (from this repo's vsketch fork, see the
+top-level README) that updates live. Changing a color redraws in a few
+milliseconds because the strokes are reused. The defaults are blue and
+green for the cool pair and red and yellow for the warm pair, but any four
+inks work. `cool_mix` and `warm_mix` set the share of color 1 within each
+pair.
+
+`spacing` is the line pitch at full density. Keep it at least about 2× the
+pen width, or fine liners bleed into solid color. `*_gain_*` boosts a weak ink
+such as yellow.
+
+## Performance
+
+At default settings, a param tweak or a new seed redraws in about 0.45–0.7 s
+depending on the tiling, and a color change in about 0.02 s. Here is what's
+reused between redraws:
+
+- Noise fields are cached per seed. Smooth fields are evaluated on a grid
+  matched to their feature size and upsampled. Granulation is the paper's
+  grain, so it is the same for every seed and built once.
+- Tile geometry is cached before rotation and placement, so it survives a
+  new seed (except voronoi, which is random) and `tiling_angle` changes.
+- Strokes are cached against every param except colors and pen widths.
+
+draw() can run in several viewer threads at once, so every cache entry is
+published with a single assignment.

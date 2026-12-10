@@ -1,0 +1,13 @@
+[project]
+name = "plotter-watercolor-tiles"
+version = "0.1.0"
+description = "Tiled gradient wash from blue-green to red-yellow, fading into the paper, hatched in four pens"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "contourpy>=1.4.0",
+    "numpy>=2.5.3",
+    "pyside6<6.10",
+    "shapely>=2.1.2",
+    "vsketch>=1.2.0",
+]

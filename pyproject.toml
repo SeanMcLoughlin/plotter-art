@@ -1,2 +1,6 @@
 [tool.uv.workspace]
 members = ["sketches/*"]
+
+[tool.uv.sources]
+# Fork of vsketch 1.2.0 with a color picker for hex color params in the viewer.
+vsketch = { git = "https://github.com/SeanMcLoughlin/vsketch", branch = "color-param" }

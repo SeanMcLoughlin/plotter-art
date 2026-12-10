@@ -13,6 +13,7 @@ members = [
     "plotter-ripples",
     "plotter-sphere-lattice",
     "plotter-tiling",
+    "plotter-watercolor-tiles",
 ]
 
 [[package]]
@@ -1088,7 +1089,7 @@ dependencies = [
 requires-dist = [
     { name = "numpy", specifier = ">=2.5.3" },
     { name = "pyside6", specifier = "<6.10" },
-    { name = "vsketch", specifier = ">=1.2.0" },
+    { name = "vsketch", git = "https://github.com/SeanMcLoughlin/vsketch?branch=color-param" },
 ]
 
 [[package]]
@@ -1119,7 +1120,7 @@ requires-dist = [
     { name = "pyrr", specifier = ">=0.10.3" },
     { name = "scipy", specifier = ">=1.15.3" },
     { name = "svgwrite", specifier = ">=1.4.3" },
-    { name = "vsketch", specifier = ">=1.1.0" },
+    { name = "vsketch", git = "https://github.com/SeanMcLoughlin/vsketch?branch=color-param" },
 ]
 
 [[package]]
@@ -1136,7 +1137,7 @@ dependencies = [
 requires-dist = [
     { name = "numpy", specifier = ">=2.5.3" },
     { name = "pyside6", specifier = "<6.10" },
-    { name = "vsketch", specifier = ">=1.2.0" },
+    { name = "vsketch", git = "https://github.com/SeanMcLoughlin/vsketch?branch=color-param" },
 ]
 
 [[package]]
@@ -1195,7 +1196,7 @@ requires-dist = [
     { name = "pyside6", specifier = "<6.10" },
     { name = "scikit-image", specifier = ">=0.25" },
     { name = "scipy", specifier = ">=1.15" },
-    { name = "vsketch", specifier = ">=1.2.0" },
+    { name = "vsketch", git = "https://github.com/SeanMcLoughlin/vsketch?branch=color-param" },
 ]
 
 [[package]]
@@ -1212,7 +1213,7 @@ dependencies = [
 requires-dist = [
     { name = "matplotlib", specifier = ">=3.10.3" },
     { name = "numpy", specifier = ">=2.3.1" },
-    { name = "vsketch", specifier = ">=1.1.0" },
+    { name = "vsketch", git = "https://github.com/SeanMcLoughlin/vsketch?branch=color-param" },
 ]
 
 [[package]]
@@ -1229,7 +1230,7 @@ dependencies = [
 requires-dist = [
     { name = "numpy", specifier = ">=2.5.3" },
     { name = "pyside6", specifier = "<6.10" },
-    { name = "vsketch", specifier = ">=1.2.0" },
+    { name = "vsketch", git = "https://github.com/SeanMcLoughlin/vsketch?branch=color-param" },
 ]
 
 [[package]]
@@ -1248,7 +1249,28 @@ requires-dist = [
     { name = "matplotlib", specifier = ">=3.10.3" },
     { name = "numpy", specifier = ">=2.3.1" },
     { name = "pint", specifier = ">=0.24.4" },
-    { name = "vsketch", specifier = ">=1.1.0" },
+    { name = "vsketch", git = "https://github.com/SeanMcLoughlin/vsketch?branch=color-param" },
+]
+
+[[package]]
+name = "plotter-watercolor-tiles"
+version = "0.1.0"
+source = { virtual = "sketches/watercolor-tiles" }
+dependencies = [
+    { name = "contourpy" },
+    { name = "numpy" },
+    { name = "pyside6" },
+    { name = "shapely" },
+    { name = "vsketch" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "contourpy", specifier = ">=1.4.0" },
+    { name = "numpy", specifier = ">=2.5.3" },
+    { name = "pyside6", specifier = "<6.10" },
+    { name = "shapely", specifier = ">=2.1.2" },
+    { name = "vsketch", git = "https://github.com/SeanMcLoughlin/vsketch?branch=color-param" },
 ]
 
 [[package]]
@@ -1836,7 +1858,7 @@ all = [
 [[package]]
 name = "vsketch"
 version = "1.2.0"
-source = { registry = "https://pypi.org/simple" }
+source = { git = "https://github.com/SeanMcLoughlin/vsketch?branch=color-param#8aaa41d44f8e766f42428ecd70cfabdab6d58e13" }
 dependencies = [
     { name = "cookiecutter" },
     { name = "matplotlib" },
@@ -1847,10 +1869,6 @@ dependencies = [
     { name = "shapely" },
     { name = "vpype", extra = ["all"] },
     { name = "watchfiles" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/63/20/db845a47d0df14807450f38101065b3bd48803f6054e322e7785b627adb6/vsketch-1.2.0.tar.gz", hash = "sha256:85161c26c992179fb8a78abf6a43b73e22e0c1e930e2e662d09b8779b77b4be4", size = 54658, upload-time = "2025-08-06T08:50:55.959Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/38/de/cec094d4a38f3cf55587e8956028c849e7e57d5737d63384c7e56e9e45b3/vsketch-1.2.0-py3-none-any.whl", hash = "sha256:ab5899a5ebdff4e350d73ba19e1ad86c5b0b49ab52d159583adf1349c07742b1", size = 59729, upload-time = "2025-08-06T08:50:55.084Z" },
 ]
 
 [[package]]
